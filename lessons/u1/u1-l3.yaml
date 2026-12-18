@@ -1,0 +1,187 @@
+title: "Wind: Knots, mph, and m/s"
+summary: Convert wind speeds like a pro, and print them nicely with f-strings.
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: 💨
+    title: Three ways to measure wind
+    body: |
+      - **Knots (kt)**: aviation and marine reports, like {{station}}'s hourly observation
+      - **Miles per hour (mph)**: the **EF scale** for rating tornadoes uses mph
+      - **Meters per second (m/s)**: science and forecast models
+
+      The conversions:
+      - 1 knot = **1.15078** mph
+      - 1 knot = **0.514444** m/s
+      - 1 mph = **0.44704** m/s
+
+  - id: c2
+    type: concept
+    title: Converting and rounding
+    body: |
+      Multiply by the conversion factor. Then use `round()` so the answer doesn't show a pile
+      of decimals.
+    code: |
+      wind_kt = 25
+      wind_mph = wind_kt * 1.15078
+      print(wind_mph)
+      print(round(wind_mph, 1))
+
+  - id: c3
+    type: concept
+    title: f-strings
+    body: |
+      Gluing text with `+` and commas gets clumsy. An **f-string** is easier: put an `f` before the
+      quotes, then put any variable or calculation inside `{curly braces}`.
+
+      Python replaces each `{...}` with its value.
+    code: |
+      station = "{{station}}"
+      wind_kt = 25
+      wind_mph = wind_kt * 1.15078
+
+      print(f"{station} wind: {wind_kt} kt")
+      print(f"That's {round(wind_mph, 1)} mph")
+
+  - id: c4
+    type: predict
+    title: f-string output
+    body: What does this print?
+    code: |
+      gust = 40
+      print(f"Gusts to {gust} kt")
+    choices:
+      - "Gusts to {gust} kt"
+      - "Gusts to 40 kt"
+      - "f\"Gusts to 40 kt\""
+      - "Gusts to gust kt"
+    answer: 1
+    explain: The `{gust}` is replaced by the value of `gust`, which is 40. The `f` and the quotes aren't printed.
+
+  - id: c5
+    type: predict
+    title: Rounding
+    body: What does this print?
+    code: |
+      print(round(28.7695, 1))
+    choices:
+      - "28.7"
+      - "28.8"
+      - "29"
+      - "28.77"
+    answer: 1
+    explain: '`round(x, 1)` keeps **one** decimal place. 28.7695 rounds up to 28.8.'
+
+  - id: c6
+    type: fix
+    title: The missing f
+    body: |
+      This should print `Max wind: 87 mph`, but it prints the curly braces instead. Fix it.
+    starter: |
+      wind_mph = 87
+      print("Max wind: {wind_mph} mph")
+    tests:
+      - name: Prints the value, not the braces
+        check: |
+          assert "{" not in output, "Your output still shows { }. Python isn't filling them in."
+          assert "87" in output, "The output should include 87."
+    hints:
+      - What makes a string an f-string?
+      - There needs to be an `f` right before the opening quote.
+      - '`print(f"Max wind: {wind_mph} mph")`'
+    solution: |
+      wind_mph = 87
+      print(f"Max wind: {wind_mph} mph")
+
+  - id: c7
+    type: write
+    title: The EF0 threshold
+    body: |
+      On the Enhanced Fujita scale, an **EF0** tornado starts at **65 mph**.
+
+      Store `65` in `wind_mph`. Then calculate:
+
+      **knots = mph ÷ 1.15078**
+
+      **m/s = mph × 0.44704**
+
+      Store them in `wind_kt` and `wind_ms`. Print a sentence with an f-string, like:
+      `65 mph = 56.5 kt = 29.1 m/s`
+    starter: |
+      wind_mph = 65
+
+      # calculate wind_kt (knots)
+
+      # calculate wind_ms (meters per second)
+
+      # print the sentence with an f-string, rounding each value to 1 decimal
+
+    tests:
+      - name: wind_kt is correct
+        check: |
+          assert approx(wind_kt, 56.48, 0.1), f"wind_kt should be about 56.5, but it's {wind_kt}."
+      - name: wind_ms is correct
+        check: |
+          assert approx(wind_ms, 29.06, 0.1), f"wind_ms should be about 29.1, but it's {wind_ms}."
+      - name: Used an f-string to print
+        check: |
+          assert 'f"' in code or "f'" in code, "Use an f-string to print your sentence."
+          assert "56" in output and "29" in output, "Print both converted values."
+    hints:
+      - Going from mph to knots is the reverse of knots → mph, so divide by 1.15078.
+      - Calculate both variables first, then print them with `{}` inside an f-string.
+      - |
+        ```python
+        wind_mph = 65
+        wind_kt = wind_mph / 1.15078
+        wind_ms = wind_mph * ______
+        print(f"{wind_mph} mph = {round(wind_kt, 1)} kt = {round(wind_ms, 1)} m/s")
+        ```
+    solution: |
+      wind_mph = 65
+      wind_kt = wind_mph / 1.15078
+      wind_ms = wind_mph * 0.44704
+      print(f"{wind_mph} mph = {round(wind_kt, 1)} kt = {round(wind_ms, 1)} m/s")
+
+  - id: c8
+    type: challenge
+    title: "Bonus: EF5"
+    body: |
+      An **EF5** tornado has winds **over 200 mph**, the most violent on Earth.
+
+      Convert 200 mph to:
+
+      **m/s = mph × 0.44704** (store it in `wind_ms`)
+
+      **km/h = mph × 1.609344** (store it in `wind_kmh`)
+
+      Print both, rounded to 1 decimal, in a single f-string.
+    starter: |
+      wind_mph = 200
+
+      # calculate wind_ms
+
+      # calculate wind_kmh
+
+      # print both in one f-string, rounded to 1 decimal
+
+    tests:
+      - name: wind_ms is correct
+        check: |
+          assert approx(wind_ms, 89.408, 0.05), f"wind_ms should be about 89.4, but it's {wind_ms}."
+      - name: wind_kmh is correct
+        check: |
+          assert approx(wind_kmh, 321.87, 0.05), f"wind_kmh should be about 321.9, but it's {wind_kmh}."
+      - name: Printed both
+        check: |
+          assert "89.4" in output and "321.9" in output, "Print both values rounded to 1 decimal."
+    hints:
+      - Two multiplications, two variables.
+      - Use `round(value, 1)` inside the `{}` of your f-string.
+      - '`print(f"{round(wind_ms, 1)} m/s, {round(wind_kmh, 1)} km/h")`'
+    solution: |
+      wind_mph = 200
+      wind_ms = wind_mph * 0.44704
+      wind_kmh = wind_mph * 1.609344
+      print(f"{round(wind_ms, 1)} m/s, {round(wind_kmh, 1)} km/h")

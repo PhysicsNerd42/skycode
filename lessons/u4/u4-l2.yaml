@@ -1,0 +1,253 @@
+title: for Loops
+summary: Do something to every reading in a list, without copying and pasting.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🔁
+    title: Seven conversions, one line of code
+    body: |
+      Say you want this week's highs in Celsius. You could write `f_to_c(highs[0])`,
+      `f_to_c(highs[1])`, … seven times. For 24 hours of data you'd need 24 lines. For a year of
+      data, 8,760.
+
+      A **loop** tells Python: *do this for every item*. It's what makes computers so good with weather
+      data.
+
+  - id: c2
+    type: concept
+    title: The for loop
+    body: |
+      `for temp in highs:` takes each item in turn, stores it in `temp`, and runs the indented block.
+      Then it moves to the next item.
+    code: |
+      highs = [48, 52, 57, 61]
+
+      for temp in highs:
+          temp_c = (temp - 32) * 5 / 9
+          print(temp, "°F =", round(temp_c, 1), "°C")
+
+      print("All done!")
+
+  - id: c3
+    type: predict
+    title: How many times?
+    body: What does this print?
+    code: |
+      for station in ["{{station}}", "{{near_station}}", "{{far_station}}"]:
+          print("Checking", station)
+      print("Finished")
+    choices:
+      - "Checking {{station}}, Checking {{near_station}}, Checking {{far_station}}, Finished"
+      - "Checking {{station}}, Finished, Checking {{near_station}}, Finished, Checking {{far_station}}, Finished"
+      - "Checking {{far_station}}, Finished"
+      - "Checking station (3 times), Finished"
+    answer: 0
+    explain: |
+      The indented line runs once per item. `print("Finished")` isn't indented, so it runs once,
+      after the loop is completely done.
+
+  - id: c4
+    type: concept
+    title: The accumulator pattern
+    body: |
+      To total or count while looping, start a variable **before** the loop and update it
+      **inside** the loop. You can put an `if` inside a loop too.
+    code: |
+      lows = [30, 34, 28, 25, 33, 36, 31]
+
+      freezing_nights = 0
+      for low in lows:
+          if low <= 32:
+              freezing_nights = freezing_nights + 1
+
+      print(freezing_nights, "nights at or below freezing")
+
+  - id: c5
+    type: concept
+    title: Building a new list
+    body: |
+      Start with an empty list `[]`, then `.append()` inside the loop.
+    code: |
+      speeds_kt = [10, 15, 22, 30]
+      speeds_mph = []
+      for kt in speeds_kt:
+          speeds_mph.append(round(kt * 1.15078, 1))
+      print(speeds_mph)
+
+  - id: c6
+    type: fix
+    title: The total is only the last day
+    body: |
+      This should add up a week of rainfall (in inches), but it prints `0.1`. The total gets
+      reset every time through the loop.
+    starter: |
+      rain = [0.0, 0.25, 1.1, 0.4, 0.0, 0.0, 0.1]
+
+      for r in rain:
+          total = 0
+          total = total + r
+
+      print(round(total, 2))
+    tests:
+      - name: Prints 1.85
+        check: |
+          assert "1.85" in output, f"The weekly total should be 1.85. Your output: {output.strip()!r}"
+      - name: Still uses a loop
+        check: |
+          assert "for " in code, "Keep the for loop (this is practice for when sum() isn't enough)."
+    hints:
+      - Where should the total start? Once, or every time?
+      - Move `total = 0` above the `for` line (and un-indent it).
+      - |
+        ```python
+        total = 0
+        for r in rain:
+            total = total + r
+        ```
+    solution: |
+      rain = [0.0, 0.25, 1.1, 0.4, 0.0, 0.0, 0.1]
+
+      total = 0
+      for r in rain:
+          total = total + r
+
+      print(round(total, 2))
+
+  - id: c7
+    type: write
+    title: Counting and converting
+    body: |
+      Write two functions:
+
+      1. `count_freezing(temps)` returns **how many** temperatures are 32°F or below
+      2. `to_celsius(temps)` returns a **new list** with every temperature converted to °C
+         (**C = (F − 32) × 5/9**), rounded to 1 decimal place
+
+      Use a `for` loop in each.
+    starter: |
+      def count_freezing(temps):
+          # 1. start a counter at 0
+          # 2. loop over temps: add 1 to the counter for each one at or below 32
+          # 3. after the loop, return the counter
+
+
+      def to_celsius(temps):
+          # 1. start with an empty list
+          # 2. loop over temps: convert each one to °C, round it, and append it
+          # 3. after the loop, return the list
+
+
+      lows = [30, 34, 28, 25, 33, 36, 31]
+      print(count_freezing(lows))
+      print(to_celsius(lows))
+
+    tests:
+      - name: count_freezing counts correctly
+        check: |
+          assert count_freezing([30, 34, 28, 25, 33, 36, 31]) == 4, f"Should be 4, got {count_freezing([30, 34, 28, 25, 33, 36, 31])}"
+          assert count_freezing([40, 50]) == 0, "No freezing temperatures should give 0."
+          assert count_freezing([32, 32]) == 2, "32 counts as freezing."
+      - name: to_celsius returns a new list
+        check: |
+          r = to_celsius([32, 50, 212])
+          assert r is not None, "to_celsius returned None. Did you return the list?"
+          assert r == [0.0, 10.0, 100.0], f"to_celsius([32, 50, 212]) should be [0.0, 10.0, 100.0], got {r}"
+      - name: to_celsius rounds to 1 decimal
+        check: |
+          r = to_celsius([30, 25])
+          assert r == [-1.1, -3.9], f"to_celsius([30, 25]) should be [-1.1, -3.9], got {r}"
+    hints:
+      - In `count_freezing`, start `count = 0`, loop, and add 1 when the temperature is ≤ 32. Return the count **after** the loop.
+      - In `to_celsius`, start `result = []` and `result.append(round((t - 32) * 5 / 9, 1))` inside the loop.
+      - |
+        ```python
+        def count_freezing(temps):
+            count = 0
+            for t in temps:
+                if t <= 32:
+                    count = count + 1
+            return count
+        ```
+    solution: |
+      def count_freezing(temps):
+          count = 0
+          for t in temps:
+              if t <= 32:
+                  count = count + 1
+          return count
+
+
+      def to_celsius(temps):
+          result = []
+          for t in temps:
+              result.append(round((t - 32) * 5 / 9, 1))
+          return result
+
+
+      lows = [30, 34, 28, 25, 33, 36, 31]
+      print(count_freezing(lows))
+      print(to_celsius(lows))
+
+  - id: c8
+    type: challenge
+    title: "Bonus: longest cold streak"
+    body: |
+      Write `longest_freeze(temps)` that returns the **longest run of days in a row** at or below
+      32°F.
+
+      For `[30, 34, 28, 25, 31, 36, 31]` the answer is **3** (28, 25, 31).
+
+      You'll need two counters: the current streak, and the best streak so far.
+    starter: |
+      def longest_freeze(temps):
+          # current = how long the streak happening right now is
+          # best    = the longest streak seen so far
+          # loop over temps:
+          #   a freezing day makes current grow by 1 (and it might beat best)
+          #   a warmer day resets current to 0
+          # return best
+
+
+      print(longest_freeze([30, 34, 28, 25, 31, 36, 31]))
+
+    tests:
+      - name: Finds the longest streak
+        check: |
+          assert longest_freeze([30, 34, 28, 25, 31, 36, 31]) == 3, f"Got {longest_freeze([30, 34, 28, 25, 31, 36, 31])}"
+          assert longest_freeze([20, 21, 22, 40, 10]) == 3, "The streak at the start counts."
+          assert longest_freeze([40, 10, 11, 12, 13]) == 4, "The streak at the end counts."
+          assert longest_freeze([50, 60]) == 0, "No freezing days → 0."
+    hints:
+      - |
+        When a day is freezing, add 1 to `current`. When it isn't, reset `current` to 0.
+      - |
+        After updating `current`, check `if current > best:` and if so, set `best = current`.
+      - |
+        ```python
+            current = 0
+            best = 0
+            for t in temps:
+                if t <= 32:
+                    current = current + 1
+                    if current > best:
+                        best = current
+                else:
+                    current = 0
+            return best
+        ```
+    solution: |
+      def longest_freeze(temps):
+          current = 0
+          best = 0
+          for t in temps:
+              if t <= 32:
+                  current = current + 1
+                  if current > best:
+                      best = current
+              else:
+                  current = 0
+          return best
+
+
+      print(longest_freeze([30, 34, 28, 25, 31, 36, 31]))

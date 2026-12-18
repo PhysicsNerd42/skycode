@@ -1,0 +1,232 @@
+title: "Blend It: Your Forecast"
+summary: Combine climatology, analogs, and the ensemble into one number, then say it the way the NWS does.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🧪
+    title: Three opinions, one forecast
+    body: |
+      For the practice morning (November 18) you now have three answers:
+
+      | Method | Chance of rain |
+      |---|---|
+      | Climatology (mid-to-late November) | 20% |
+      | Analogs (76 look-alike mornings) | 66% |
+      | Ensemble (22 of 31 model runs) | 71% |
+
+      Real forecasters don't trust any single source. The National Weather Service runs a system called
+      **MOS** (Model Output Statistics) that corrects computer-model output using years of local
+      history. You're about to build a tiny version: a **blend**.
+
+  - id: c2
+    type: concept
+    title: A weighted average
+    body: |
+      A plain average treats every method the same. A **weighted average** gives the more trustworthy
+      ones a bigger say:
+
+      **P = w₁ · P<sub>clim</sub> + w₂ · P<sub>analog</sub> + w₃ · P<sub>ens</sub>**
+
+      The **weights** w₁, w₂, w₃ must **add up to 1**, so the answer stays between 0 and 1. We'll use:
+
+      - **0.2** for climatology (it knows nothing about today's weather)
+      - **0.3** for analogs (they know this morning, but not what's coming)
+      - **0.5** for the ensemble (it simulates the actual storm on its way)
+
+      For November 18:
+
+      0.2 × 0.20 + 0.3 × 0.66 + 0.5 × 0.71 = 0.040 + 0.198 + 0.355 = **0.593**
+
+      These weights are a **judgment call**. In the next lesson you'll learn how to test whether a choice
+      like this actually helps.
+    code: |
+      weights = (0.2, 0.3, 0.5)   # climatology, analogs, ensemble
+      p = weights[0] * 0.20 + weights[1] * 0.66 + weights[2] * 0.71
+      print(p)
+      print("weights add up to", sum(weights))
+
+  - id: c3
+    type: concept
+    title: Rounding to the nearest 10%
+    body: |
+      The NWS gives rain chances in **steps of 10%**: 20%, 30%, 60%… never 59.3%. Saying 59.3% would
+      pretend to be more precise than any forecast can be.
+
+      Python's `round()` rounds to whole numbers, so do it in three steps:
+
+      1. **× 10** turns tenths into whole numbers: 0.593 × 10 = **5.93**
+      2. **round** to the nearest whole number: round(5.93) = **6**
+      3. **÷ 10** turns it back into tenths: 6 ÷ 10 = **0.6**
+
+      All in one line: `round(p * 10) / 10`. Another way to see it: "how many tenths is this, to the
+      nearest tenth?"
+    code: |
+      for p in [0.593, 0.249, 0.07, 0.96]:
+          print(p, "→", round(p * 10) / 10)
+
+  - id: c4
+    type: predict
+    title: Nearest tenth
+    body: What does this print?
+    code: |
+      print(round(0.66 * 10) / 10)
+    choices: ["0.7", "0.66", "7", "0.6"]
+    answer: 0
+    explain: |
+      0.66 × 10 = 6.6, which rounds **up** to 7, and 7 ÷ 10 = **0.7**.
+
+  - id: c5
+    type: fix
+    title: 120% chance of rain
+    body: |
+      If all three methods say 100%, this blend says **120%**! The weights don't add up to 1.
+
+      Keep the analogs at **0.3** and the ensemble at **0.5**, and fix climatology's weight.
+    starter: |
+      WEIGHTS = (0.4, 0.3, 0.5)   # climatology, analogs, ensemble
+
+      def blend(p_clim, p_analog, p_ens):
+          return WEIGHTS[0] * p_clim + WEIGHTS[1] * p_analog + WEIGHTS[2] * p_ens
+
+      print(blend(1, 1, 1))
+    tests:
+      - name: Three 100%s blend to 100%
+        check: |
+          assert approx(blend(1, 1, 1), 1.0, 0.001), f"blend(1, 1, 1) should be 1.0, got {blend(1, 1, 1)}"
+      - name: Analogs 0.3, ensemble 0.5
+        check: |
+          assert approx(WEIGHTS[1], 0.3, 0.001) and approx(WEIGHTS[2], 0.5, 0.001), "Keep the analog weight at 0.3 and the ensemble weight at 0.5."
+    hints:
+      - "Add them up: 0.4 + 0.3 + 0.5 = 1.2. That's 0.2 too much."
+      - The weights must total exactly 1. What does climatology's weight need to be?
+      - "`WEIGHTS = (0.2, 0.3, 0.5)`"
+    solution: |
+      WEIGHTS = (0.2, 0.3, 0.5)   # climatology, analogs, ensemble
+
+      def blend(p_clim, p_analog, p_ens):
+          return WEIGHTS[0] * p_clim + WEIGHTS[1] * p_analog + WEIGHTS[2] * p_ens
+
+      print(blend(1, 1, 1))
+
+  - id: c6
+    type: write
+    title: Your blend
+    body: |
+      Write `blend(p_clim, p_analog, p_ens, weights=(0.2, 0.3, 0.5))` that returns the weighted average,
+      **rounded to the nearest 10%**:
+
+      **P = w₁ · P<sub>clim</sub> + w₂ · P<sub>analog</sub> + w₃ · P<sub>ens</sub>**, then round(P × 10) ÷ 10
+
+      Use `weights[0]`, `weights[1]`, and `weights[2]` (not the numbers themselves), so someone can pass
+      in different weights.
+
+      Print the forecast for November 18 as a percent. (Format a number from 0 to 1 as a percent with
+      `f"{p:.0%}"`.)
+    starter: |
+      p_clim = 0.2032
+      p_analog = 0.6579
+      p_ens = 0.7097
+
+      # blend: the weighted average of the three, rounded to the nearest 0.1
+
+
+      # print the blended forecast for November 18 as a percent
+
+    tests:
+      - name: November 18 → 0.6
+        check: |
+          assert approx(blend(0.2032, 0.6579, 0.7097), 0.6, 0.001), f"Expected 0.6, got {blend(0.2032, 0.6579, 0.7097)}"
+          assert "60%" in output, "Print the forecast as a percent (60%)."
+      - name: A dry day → 0.1
+        check: |
+          assert approx(blend(0.27, 0.10, 0.03), 0.1, 0.001), f"0.054 + 0.03 + 0.015 = 0.099 rounds to 0.1, got {blend(0.27, 0.10, 0.03)}"
+      - name: Uses the weights it's given
+        check: |
+          assert approx(blend(0.25, 0.69, 0.71, (0, 0, 1)), 0.7, 0.001), "With weights (0, 0, 1), the blend is just the ensemble (0.71 → 0.7)."
+          assert approx(blend(0.25, 0.69, 0.71, (0.5, 0.5, 0)), 0.5, 0.001), "With weights (0.5, 0.5, 0): 0.125 + 0.345 = 0.47 → 0.5."
+    hints:
+      - "First work out `p = weights[0] * p_clim + ...` (three terms), then round it."
+      - "`return round(p * 10) / 10`"
+      - |
+        ```python
+        def blend(p_clim, p_analog, p_ens, weights=(0.2, 0.3, 0.5)):
+            p = weights[0] * p_clim + weights[1] * ____ + weights[2] * ____
+            return round(p * ____) / ____
+        ```
+    solution: |
+      p_clim = 0.2032
+      p_analog = 0.6579
+      p_ens = 0.7097
+
+      def blend(p_clim, p_analog, p_ens, weights=(0.2, 0.3, 0.5)):
+          p = weights[0] * p_clim + weights[1] * p_analog + weights[2] * p_ens
+          return round(p * 10) / 10
+
+      print(f"Chance of rain: {blend(p_clim, p_analog, p_ens):.0%}")
+
+  - id: c7
+    type: write
+    title: Say it like the NWS
+    body: |
+      The NWS turns rain chances into words using these rules:
+
+      | Chance | Words |
+      |---|---|
+      | under 20% | **dry** (rain isn't mentioned) |
+      | 20% | **slight chance of rain** |
+      | 30% to 50% | **chance of rain** |
+      | 60% to 70% | **rain likely** |
+      | 80% and up | **rain** |
+
+      Write `pop_words(p)` that returns the words for a chance `p` from 0 to 1 (already rounded to a
+      tenth). Use `if` / `elif` / `else` like the EF scale in Unit 3. Then print
+      `60% chance of rain: rain likely`.
+    starter: |
+      # pop_words(p): check from the bottom up (under 0.2, under 0.3, under 0.6, under 0.8, everything else)
+
+
+      # print the words for 0.6
+
+    tests:
+      - name: Every step of the scale
+        check: |
+          cases = [(0.0, "dry"), (0.1, "dry"), (0.2, "slight chance of rain"), (0.3, "chance of rain"),
+                   (0.5, "chance of rain"), (0.6, "rain likely"), (0.7, "rain likely"), (0.8, "rain"),
+                   (1.0, "rain")]
+          for p, words in cases:
+              assert pop_words(p) == words, f"pop_words({p}) should be {words!r}, got {pop_words(p)!r}"
+      - name: Prints the words for 60%
+        check: |
+          assert "rain likely" in output, "Print pop_words(0.6)."
+    hints:
+      - "Start with `if p < 0.2:` → `return \"dry\"`, then `elif p < 0.3:` for the slight chance."
+      - "Keep going up: `elif p < 0.6:` is a chance, `elif p < 0.8:` is likely, and `else:` is rain."
+      - |
+        ```python
+        def pop_words(p):
+            if p < 0.2:
+                return "dry"
+            elif p < ____:
+                return "slight chance of rain"
+            elif p < 0.6:
+                return ____
+            elif p < ____:
+                return "rain likely"
+            else:
+                return "rain"
+        ```
+    solution: |
+      def pop_words(p):
+          if p < 0.2:
+              return "dry"
+          elif p < 0.3:
+              return "slight chance of rain"
+          elif p < 0.6:
+              return "chance of rain"
+          elif p < 0.8:
+              return "rain likely"
+          else:
+              return "rain"
+
+      print(f"{0.6:.0%} chance of rain: {pop_words(0.6)}")

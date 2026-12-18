@@ -1,0 +1,41 @@
+{
+ "_note": "SkyCode PRACTICE data: shaped like api.weather.gov alerts, but these alerts are made up.",
+ "type": "FeatureCollection",
+ "title": "Practice alerts (not real)",
+ "features": [
+  {
+   "id": "skycode-practice-1",
+   "type": "Feature",
+   "properties": {
+    "event": "Severe Thunderstorm Warning",
+    "severity": "Severe",
+    "certainty": "Likely",
+    "urgency": "Immediate",
+    "areaDesc": "Practice County",
+    "senderName": "NWS Practice Office",
+    "headline": "Severe Thunderstorm Warning issued May 14 at 5:52PM until 6:45PM",
+    "onset": "2026-05-14T17:52:00-05:00",
+    "ends": "2026-05-14T18:45:00-05:00",
+    "description": "PRACTICE ALERT for SkyCode. Not a real warning.",
+    "instruction": "Move to an interior room on the lowest floor of a building."
+   }
+  },
+  {
+   "id": "skycode-practice-2",
+   "type": "Feature",
+   "properties": {
+    "event": "Tornado Watch",
+    "severity": "Extreme",
+    "certainty": "Likely",
+    "urgency": "Future",
+    "areaDesc": "Practice County; Example County",
+    "senderName": "NWS Practice Office",
+    "headline": "Tornado Watch issued May 14 at 1:10PM until 9:00PM",
+    "onset": "2026-05-14T13:10:00-05:00",
+    "ends": "2026-05-14T21:00:00-05:00",
+    "description": "PRACTICE ALERT for SkyCode. Not a real warning.",
+    "instruction": "Review your severe weather safety plan."
+   }
+  }
+ ]
+}

@@ -1,0 +1,206 @@
+title: "Wind Components: u and v"
+summary: Break wind into east-west and north-south parts, and return two values at once with tuples.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: ➗
+    title: Why split the wind?
+    body: |
+      What's the average of a wind from 350° and a wind from 10°? Both are basically north winds, but
+      averaging the numbers gives **180°**, a *south* wind. Totally wrong!
+
+      Directions wrap around in a circle, so you can't do normal math on them. The fix: break each
+      wind into an **east-west part (u)** and a **north-south part (v)**. Those are ordinary numbers
+      you *can* add, subtract, and average.
+
+  - id: c2
+    type: concept
+    title: The formulas
+    body: |
+      For a wind blowing **from** direction θ (compass degrees) at speed s:
+
+      - **u = −s · sin θ** (positive = blowing toward the east)
+      - **v = −s · cos θ** (positive = blowing toward the north)
+
+      The minus signs are there because the direction says where the wind comes *from*, but u and v
+      describe where it's *going*.
+    code: |
+      import math
+
+      direction = 270   # from the west
+      speed = 10
+
+      u = -speed * math.sin(math.radians(direction))
+      v = -speed * math.cos(math.radians(direction))
+      print("u =", round(u, 1), " v =", round(v, 1))
+
+  - id: c3
+    type: predict
+    title: A north wind
+    body: |
+      A wind from due north (0°) at 20 kt. What are u and v?
+    code: |
+      import math
+      u = -20 * math.sin(math.radians(0))
+      v = -20 * math.cos(math.radians(0))
+      print(round(u, 1), round(v, 1))
+    choices:
+      - "0.0 20.0"
+      - "-0.0 -20.0"
+      - "20.0 0.0"
+      - "-20.0 0.0"
+    answer: 1
+    explain: |
+      A north wind blows **toward the south**, so v is negative: −20. There's no east-west motion,
+      so u is 0 (Python shows `-0.0`, which is still zero).
+
+  - id: c4
+    type: concept
+    title: "Tuples: returning two values"
+    body: |
+      A function can return two values by separating them with a comma. Python packs them into a
+      **tuple**, which is like a list that can't be changed. You can **unpack** a tuple into separate
+      variables in one line.
+    code: |
+      def min_max(values):
+          return min(values), max(values)
+
+      result = min_max([41, 38, 52, 47])
+      print(result)          # a tuple, in ( )
+
+      low, high = min_max([41, 38, 52, 47])   # unpacking
+      print("Low:", low, "High:", high)
+
+  - id: c5
+    type: predict
+    title: Unpacking
+    body: What does this print?
+    code: |
+      wind = (310, 15)
+      direction, speed = wind
+      print(speed)
+    choices:
+      - "310"
+      - "15"
+      - "(310, 15)"
+      - "An error"
+    answer: 1
+    explain: |
+      Unpacking assigns in order: `direction` gets 310 and `speed` gets 15. Tuples are a natural way to
+      keep a direction and speed together.
+
+  - id: c6
+    type: write
+    title: wind_components
+    body: |
+      Write `wind_components(direction, speed)` that returns a tuple `(u, v)` using the formulas:
+
+      **u = −s · sin θ**
+
+      **v = −s · cos θ**
+
+      s is `speed` and θ is `direction`, converted to radians first. Don't round inside the
+      function. The tests allow a little wiggle room.
+
+      Then use it on the {{station}} wind from the METAR (`31015KT`) and print u and v, each rounded to
+      1 decimal.
+    starter: |
+      import math
+
+      def wind_components(direction, speed):
+          # 1. convert direction from degrees to radians
+          # 2. calculate u and v with the formulas
+          # 3. return u, v
+
+
+      # get u and v for 310° at 15 kt, then print each rounded to 1 decimal
+
+    tests:
+      - name: West wind (270°, 10 kt)
+        check: |
+          u, v = wind_components(270, 10)
+          assert approx(u, 10) and approx(v, 0), f"Expected u = 10, v = 0, got u = {u}, v = {v}"
+      - name: North and south winds
+        check: |
+          u, v = wind_components(0, 20)
+          assert approx(u, 0) and approx(v, -20), f"From the north: expected (0, -20), got ({u}, {v})"
+          u, v = wind_components(180, 12)
+          assert approx(u, 0) and approx(v, 12), f"From the south: expected (0, 12), got ({u}, {v})"
+      - name: "{{station}} wind (310°, 15 kt)"
+        check: |
+          u, v = wind_components(310, 15)
+          assert approx(u, 11.49) and approx(v, -9.64), f"Expected about (11.5, -9.6), got ({u}, {v})"
+      - name: Printed the rounded components
+        check: |
+          assert "11.5" in output and "-9.6" in output, "Print u and v for 310° at 15 kt, rounded to 1 decimal (11.5 and -9.6)."
+    hints:
+      - 'Convert to radians once at the top: `rad = math.radians(direction)`.'
+      - '`return -speed * math.sin(rad), -speed * math.cos(rad)`'
+      - |
+        ```python
+        u, v = wind_components(310, 15)
+        print(round(u, 1), round(v, 1))
+        ```
+    solution: |
+      import math
+
+      def wind_components(direction, speed):
+          rad = math.radians(direction)
+          return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+      u, v = wind_components(310, 15)
+      print(round(u, 1), round(v, 1))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: crosswind on runway 4"
+    body: |
+      Suppose an airport's main runway is **Runway 4** (it points toward 040°). Pilots care how much wind blows
+      **across** the runway, the **crosswind**:
+
+      **crosswind = speed × |sin(wind direction − runway heading)|**
+
+      (`abs()` gives the absolute value.)
+
+      Write `crosswind(wind_dir, speed, runway_heading)` and return the crosswind rounded to 1 decimal.
+      Then print the crosswind on Runway 4 for today's 310° / 15 kt wind.
+    starter: |
+      import math
+
+      # define crosswind(wind_dir, speed, runway_heading) here
+      #   1. the angle is the wind direction minus the runway heading (convert it to radians)
+      #   2. use the crosswind formula, and round to 1 decimal
+
+
+      # print the crosswind on Runway 4 (040°) for a 310° wind at 15 kt
+
+    tests:
+      - name: Straight across
+        check: |
+          assert crosswind(310, 15, 40) == 15.0, f"310° is 90° off runway 040, so it's all crosswind. Got {crosswind(310, 15, 40)}"
+      - name: Partly across
+        check: |
+          assert crosswind(100, 15, 40) == 13.0, f"crosswind(100, 15, 40) should be 13.0, got {crosswind(100, 15, 40)}"
+          assert crosswind(40, 20, 40) == 0.0, "Wind straight down the runway is 0 crosswind."
+      - name: Printed it
+        check: |
+          assert "15.0" in output, "Print crosswind(310, 15, 40)."
+    hints:
+      - The angle between them is `wind_dir - runway_heading`. Convert it to radians.
+      - '`abs(speed * math.sin(math.radians(wind_dir - runway_heading)))`'
+      - |
+        ```python
+        def crosswind(wind_dir, speed, runway_heading):
+            angle = math.radians(wind_dir - runway_heading)
+            return round(abs(speed * math.sin(angle)), 1)
+        ```
+    solution: |
+      import math
+
+      def crosswind(wind_dir, speed, runway_heading):
+          angle = math.radians(wind_dir - runway_heading)
+          return round(abs(speed * math.sin(angle)), 1)
+
+      print(crosswind(310, 15, 40))

@@ -1,0 +1,186 @@
+title: Python on Your Own Computer
+summary: Install Python, meet the terminal, and run a .py file yourself.
+minutes: 10
+cards:
+  - id: c1
+    type: hook
+    emoji: 💻
+    title: SkyCode was the training wheels
+    body: |
+      Behind the scenes, every time you pressed ▶ Run, SkyCode saved your code to a file and ran
+      `python your_code.py` on a server. Now you'll do that yourself, on **your own computer**,
+      with no limits: no 10-second timer, files that stay saved, and any library in the world.
+
+      You need three things:
+
+      1. **Python** itself
+      2. A **code editor** (we recommend **VS Code**)
+      3. The **terminal**, where you type commands
+
+      You can't do these steps inside SkyCode. Read through this lesson now, then follow it at a
+      computer (a laptop or desktop, not a phone or iPad) where you can install software.
+
+  - id: c2
+    type: concept
+    title: "Step 1: install Python"
+    body: |
+      Go to **python.org/downloads** and download the latest Python 3 for your computer.
+
+      | Computer | Watch out for |
+      |---|---|
+      | **Windows** | On the first installer screen, **check "Add python.exe to PATH"** before you click Install. If you miss it, the terminal won't find Python. |
+      | **Mac** | Run the installer. In the terminal, the command is usually `python3` instead of `python`. |
+      | **Chromebook** | Turn on "Linux development environment" in Settings first. Python 3 comes with it, and you'll use `python3`. |
+
+  - id: c3
+    type: concept
+    title: "Step 2: install VS Code"
+    body: |
+      **VS Code** (code.visualstudio.com) is a free editor used by professional programmers,
+      including at weather companies and NOAA labs. After installing it:
+
+      1. Open the **Extensions** panel (the icon with four squares) and install **Python** by Microsoft
+      2. **File → Open Folder…** and choose the folder with your program
+      3. Open the built-in terminal with **Terminal → New Terminal**
+
+      VS Code colors your code, points out mistakes as you type, and has a ▶ button that runs the
+      current file, a lot like SkyCode.
+
+  - id: c4
+    type: concept
+    title: "Step 3: the terminal"
+    body: |
+      The terminal is a text window where you type a command and press Enter. It always has a
+      **current folder**, just like `open("file.txt")` looked in the current folder.
+
+      | Command | What it does |
+      |---|---|
+      | `pwd` | **p**rint **w**orking **d**irectory: where am I? |
+      | `ls` (Windows: `ls` or `dir`) | list the files here |
+      | `cd storm_desk` | go **into** the `storm_desk` folder |
+      | `cd ..` | go **up** one folder |
+      | `python storm_desk.py` | run that file (Mac: `python3 storm_desk.py`) |
+      | `python --version` | check that Python is installed |
+
+      **Tab** auto-completes file and folder names, and the **↑** arrow brings back your last command.
+      Both save a lot of typing!
+
+  - id: c5
+    type: predict
+    title: Where am I?
+    body: |
+      You open a terminal in your `Documents` folder. Your program is in `Documents/storm_desk`.
+      You type `python storm_desk.py` and get *"No such file or directory"*. Why?
+    choices:
+      - "Python isn't installed"
+      - "The terminal is in Documents, but the file is one folder deeper. Run cd storm_desk first."
+      - "The file needs to be double-clicked instead"
+      - "The program has a bug"
+    answer: 1
+    explain: |
+      The terminal looks for `storm_desk.py` in the **current folder**. `cd storm_desk` moves you
+      into the right folder, and then it's found. This is the #1 thing that trips people up, and now
+      you know the fix.
+
+  - id: c6
+    type: predict
+    title: Up and over
+    body: |
+      You're in `Documents/storm_desk`. Which command takes you back to `Documents`?
+    choices:
+      - "cd Documents"
+      - "cd .."
+      - "cd /"
+      - "back"
+    answer: 1
+    explain: |
+      `..` always means "the folder above this one". `cd /` would jump all the way to the top of the
+      whole drive.
+
+  - id: c7
+    type: concept
+    title: Your first local program
+    body: |
+      Try this at your computer:
+
+      1. Make a folder called `skycode` in Documents, and open it in VS Code
+      2. Create a file called `hello_sky.py` and paste in the program from the next card
+      3. In the VS Code terminal, type `python hello_sky.py` and press Enter
+
+      If you see the output, Python, VS Code, and the terminal are all working. 🎉
+
+      🧪 Tip: the Playground's **⬇️ .py** button downloads any program you've written in SkyCode as a
+      file you can run like this.
+
+  - id: c8
+    type: write
+    title: hello_sky.py
+    body: |
+      Write the program you'll run on your own computer. It should have:
+
+      - `import sys` (Python's "system" module) and `import platform`
+      - a `main()` that prints a greeting with the station name, then `sys.version` (which version of
+        Python is running) and `platform.system()` (which operating system: Linux, Windows, or Darwin
+        for Mac)
+      - the `if __name__ == "__main__":` switch
+
+      Press ▶ Run to see what SkyCode's server is running. When you run it at home, you'll see
+      your computer's answer.
+    as_module: true
+    starter: |
+      # hello_sky.py: my first program to run on my own computer
+
+      # 1. import the two modules
+
+      # 2. main(): print a greeting, the Python version, and the operating system
+
+      # 3. the switch that runs main() only when this file is run directly
+
+    tests:
+      - name: Nothing runs on import
+        check: |
+          assert output.strip() == "", "Put the prints inside main()."
+      - name: main() prints the greeting, the Python version, and the system
+        check: |
+          import io, contextlib, sys, platform
+          buf = io.StringIO()
+          with contextlib.redirect_stdout(buf):
+              main()
+          out = buf.getvalue()
+          assert "{{station}}" in out, "Greet {{station}} in your message."
+          assert sys.version.split()[0] in out, "Print sys.version."
+          assert platform.system() in out, "Print platform.system()."
+      - name: Has the __name__ switch
+        check: |
+          import re
+          assert re.search(r"if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", code), 'Add if __name__ == "__main__": at the bottom.'
+    hints:
+      - Start with the two imports, then `def main():`.
+      - Inside `main()`, `print("Python", sys.version)` and `print("Running on", platform.system())`.
+      - |
+        ```python
+        import sys
+        import platform
+
+        def main():
+            print("Hello from {{station}}!")
+            print("Python", sys.version)
+            print("Running on", platform.system())
+
+        if __name__ == "__main__":
+            main()
+        ```
+    solution: |
+      # hello_sky.py: my first program to run on my own computer
+      import sys
+      import platform
+
+
+      def main():
+          print("Hello from {{station}}!")
+          print("Python", sys.version)
+          print("Running on", platform.system())
+
+
+      if __name__ == "__main__":
+          main()

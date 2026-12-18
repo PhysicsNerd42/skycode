@@ -1,0 +1,4 @@
+^api\.open-meteo\.com$
+^(archive|historical-forecast|air-quality|marine|geocoding|ensemble)-api\.open-meteo\.com$
+^api\.weather\.gov$
+^mesonet\.agron\.iastate\.edu$

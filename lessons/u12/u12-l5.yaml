@@ -1,0 +1,448 @@
+title: "Keeping Score: Was I Right?"
+summary: The Brier score, the skill score, and an honest test of your analogs on all of 2025.
+minutes: 12
+cards:
+  - id: c1
+    type: hook
+    emoji: 🎯
+    title: Forecasters get graded
+    body: |
+      Say "70% chance of rain" and it stays dry. Were you **wrong**? Not exactly. A 70% forecast
+      **should** stay dry about 3 days in 10. One day can't tell you whether a probability forecast is good.
+      A **season** of them can.
+
+      And here's a trap: someone who says "50%" every single day is never totally wrong, but that forecast
+      is useless. We need a score that rewards being **confident and right**, and punishes being
+      **confident and wrong**.
+
+  - id: c2
+    type: concept
+    title: The Brier score
+    body: |
+      In 1950, Glenn Brier, a meteorologist at the U.S. Weather Bureau, invented the score forecasters
+      still use:
+
+      **BS = (1/N) · Σ (p<sub>i</sub> − o<sub>i</sub>)²**
+
+      - **p<sub>i</sub>** is the forecast probability on day i (0 to 1)
+      - **o<sub>i</sub>** is what happened: **1** if it rained, **0** if it didn't
+      - **Σ** means "add these up over every day", and dividing by **N** (the number of days) makes it
+        an average
+
+      Step by step, for three days:
+
+      | Day | Forecast p | Rained? o | p − o | (p − o)² |
+      |---|---|---|---|---|
+      | 1 | 0.7 | yes, 1 | −0.3 | 0.09 |
+      | 2 | 0.2 | no, 0 | 0.2 | 0.04 |
+      | 3 | 0.9 | no, 0 | 0.9 | **0.81** |
+
+      BS = (0.09 + 0.04 + 0.81) ÷ 3 = **0.313**
+
+      **Lower is better.** 0 is perfect. Saying 50% every day scores (0.5)² = **0.25** every time.
+      Squaring the miss makes one **confident** miss (day 3) hurt more than several small ones.
+    code: |
+      probs = [0.7, 0.2, 0.9]
+      outcomes = [1, 0, 0]
+
+      total = 0
+      for p, o in zip(probs, outcomes):
+          print(f"p={p}  o={o}  (p - o)² = {(p - o) ** 2:.2f}")
+          total = total + (p - o) ** 2
+      print("Brier score:", round(total / len(probs), 3))
+
+  - id: c3
+    type: predict
+    title: One confident miss
+    body: You forecast 90% and it stayed dry. What's that day's (p − o)²?
+    code: |
+      print(round((0.9 - 0) ** 2, 2))
+    choices: ["0.81", "0.9", "0.1", "0.01"]
+    answer: 0
+    explain: |
+      0.9 − 0 = 0.9, and 0.9² = **0.81**. If you'd said 60% instead, it would have been 0.36. Being
+      confident only pays off when you're right.
+
+  - id: c4
+    type: write
+    title: Write brier()
+    body: |
+      Write `brier(probs, outcomes)` that returns the Brier score of a list of forecasts:
+
+      **BS = (1/N) · Σ (p<sub>i</sub> − o<sub>i</sub>)²**
+
+      Loop over both lists together with `zip`, like the hurricane tracks in Unit 9. Outcomes might be
+      `1`/`0` or `True`/`False`; Python treats them the same in math.
+
+      Print the score for the three-day example (0.313).
+    starter: |
+      probs = [0.7, 0.2, 0.9]
+      outcomes = [1, 0, 0]
+
+      # brier(probs, outcomes):
+      #   1. start a running total at 0
+      #   2. for each forecast and outcome together, add the squared miss to the total
+      #   3. return the total divided by how many forecasts there are
+
+
+      # print the score for the example
+
+    tests:
+      - name: The example → 0.313
+        check: |
+          assert approx(brier([0.7, 0.2, 0.9], [1, 0, 0]), 0.3133, 0.001), f"Expected 0.313, got {brier([0.7, 0.2, 0.9], [1, 0, 0])}"
+      - name: Perfect → 0, and always 50% → 0.25
+        check: |
+          assert approx(brier([1, 0, 1], [1, 0, 1]), 0, 0.0001), "A perfect forecast scores 0."
+          assert approx(brier([0.5] * 4, [1, 0, 0, 1]), 0.25, 0.0001), "Always saying 50% scores 0.25."
+      - name: Works with True/False outcomes
+        check: |
+          assert approx(brier([0.7, 0.2], [True, False]), 0.065, 0.0001), "(0.09 + 0.04) ÷ 2 = 0.065"
+    hints:
+      - "`for p, o in zip(probs, outcomes):` gives you one forecast and its outcome at a time."
+      - "Inside the loop: `total = total + (p - o) ** 2`. After it: `return total / len(probs)`."
+      - |
+        ```python
+        def brier(probs, outcomes):
+            total = 0
+            for p, o in zip(probs, outcomes):
+                total = total + ____
+            return total / ____
+        ```
+    solution: |
+      probs = [0.7, 0.2, 0.9]
+      outcomes = [1, 0, 0]
+
+      def brier(probs, outcomes):
+          total = 0
+          for p, o in zip(probs, outcomes):
+              total = total + (p - o) ** 2
+          return total / len(probs)
+
+      print(round(brier(probs, outcomes), 3))
+
+  - id: c5
+    type: concept
+    title: "Skill: did you beat climatology?"
+    body: |
+      A Brier score alone is hard to judge. Is 0.17 good? It depends on the place: a desert is easy to
+      forecast ("no rain" every day), and New York isn't. So forecasters compare against
+      **climatology**, the forecast that takes no skill at all:
+
+      **Skill = 1 − BS<sub>you</sub> ÷ BS<sub>clim</sub>**
+
+      | Skill | Meaning |
+      |---|---|
+      | 1 | perfect |
+      | 0.15 | 15% better than climatology |
+      | 0 | no better than climatology |
+      | below 0 | **worse** than just looking at the calendar! |
+
+      Example: BS<sub>you</sub> = 0.17 and BS<sub>clim</sub> = 0.20 → 1 − 0.17 ÷ 0.20 = 1 − 0.85 = **0.15**.
+    code: |
+      bs_you = 0.17
+      bs_clim = 0.20
+      print("skill:", round(1 - bs_you / bs_clim, 2))
+
+  - id: c6
+    type: concept
+    title: "A fair test: no peeking"
+    body: |
+      You could test your analogs on days **from the history file itself**. But then each day would find
+      **itself** as a perfect analog, and its own answer would be in the count. That's peeking at the
+      answer key!
+
+      A fair test hides the answers. Pretend it's January 1, 2025:
+
+      - **past** = 1996 to 2024: the only history you're allowed to search
+      - **test** = every day of 2025: forecast each one using only the past, then check
+
+      Data scientists call this **train / test splitting**. It's how every weather model (and every AI)
+      is honestly evaluated.
+
+      To go through the test days one at a time, use `test.iloc[i]`. Each row works like a dictionary,
+      so you can pass it straight to `analog_probability` as `today`.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      past = df[df["year"] < 2025]
+      test = df[df["year"] == 2025]
+      print(len(past), "days to learn from,", len(test), "days to test on")
+
+      row = test.iloc[0]
+      print(row["date"], row["pressure_mb"], row["rained"])
+
+  - id: c7
+    type: write
+    title: Backtest 2025
+    body: |
+      Forecast **every day of 2025** two ways, using only `past`, and score both.
+
+      For each test day:
+
+      1. the climatology forecast: `clim_probability(past, row["doy"])`
+      2. the analog forecast: `analog_probability(past, row)`. If it found **fewer than 10** analogs, use
+         the climatology forecast instead
+      3. what happened: `int(row["rained"])` (1 or 0)
+
+      Collect them in three lists, then make `bs_clim`, `bs_analog`, and
+      **skill = 1 − bs_analog ÷ bs_clim**, and print all three.
+
+      The functions you wrote earlier are ready to use.
+    starter: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      past = df[df["year"] < 2025]
+      test = df[df["year"] == 2025]
+
+      # season, clim_probability, analog_probability, and brier from earlier (ready to use)
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      def clim_probability(df, doy, window=7):
+          return season(df, doy, window)["rained"].mean()
+
+      def analog_probability(df, today, window=30):
+          days = season(df, today["doy"], window)
+          spread = days["temp_f"] - days["dewpt_f"]
+          today_spread = today["temp_f"] - today["dewpt_f"]
+          match = days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4)
+                       & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5)
+                       & ((spread - today_spread).abs() <= 4)]
+          if len(match) == 0:
+              return 0, 0
+          return match["rained"].mean(), len(match)
+
+      def brier(probs, outcomes):
+          total = 0
+          for p, o in zip(probs, outcomes):
+              total = total + (p - o) ** 2
+          return total / len(probs)
+
+
+      # 1. make three empty lists: climatology forecasts, analog forecasts, outcomes
+      # 2. for each test day (by position), add its two forecasts and its outcome
+      #    (use the climatology forecast when there are fewer than 10 analogs)
+      # 3. score both lists, work out the skill, and print all three
+
+    tests:
+      - name: Climatology scores about 0.156
+        check: |
+          assert approx(bs_clim, 0.1562, 0.001), f"Expected bs_clim ≈ 0.156, got {bs_clim}"
+      - name: Analogs score about 0.122
+        check: |
+          assert approx(bs_analog, 0.1223, 0.001), f"Expected bs_analog ≈ 0.122, got {bs_analog}"
+      - name: Skill ≈ 0.22
+        check: |
+          assert approx(skill, 0.217, 0.005), f"Expected skill ≈ 0.22, got {skill}"
+    hints:
+      - "`for i in range(len(test)):` then `row = test.iloc[i]`. `p_analog, n = analog_probability(past, row)` gives both values."
+      - "`if n < 10:` → `p_analog = p_clim`. After the loop: `bs_clim = brier(clim_list, outcomes)`, and the same for the analogs."
+      - |
+        ```python
+        clim_list, analog_list, outcomes = [], [], []
+        for i in range(len(test)):
+            row = test.iloc[i]
+            p_clim = clim_probability(past, row["doy"])
+            p_analog, n = analog_probability(past, row)
+            if n < 10:
+                p_analog = ____
+            clim_list.append(p_clim)
+            analog_list.append(p_analog)
+            outcomes.append(int(row["rained"]))
+        bs_clim = brier(____, outcomes)
+        bs_analog = brier(____, outcomes)
+        skill = 1 - ____ / ____
+        ```
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      past = df[df["year"] < 2025]
+      test = df[df["year"] == 2025]
+
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      def clim_probability(df, doy, window=7):
+          return season(df, doy, window)["rained"].mean()
+
+      def analog_probability(df, today, window=30):
+          days = season(df, today["doy"], window)
+          spread = days["temp_f"] - days["dewpt_f"]
+          today_spread = today["temp_f"] - today["dewpt_f"]
+          match = days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4)
+                       & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5)
+                       & ((spread - today_spread).abs() <= 4)]
+          if len(match) == 0:
+              return 0, 0
+          return match["rained"].mean(), len(match)
+
+      def brier(probs, outcomes):
+          total = 0
+          for p, o in zip(probs, outcomes):
+              total = total + (p - o) ** 2
+          return total / len(probs)
+
+      clim_list, analog_list, outcomes = [], [], []
+      for i in range(len(test)):
+          row = test.iloc[i]
+          p_clim = clim_probability(past, row["doy"])
+          p_analog, n = analog_probability(past, row)
+          if n < 10:
+              p_analog = p_clim
+          clim_list.append(p_clim)
+          analog_list.append(p_analog)
+          outcomes.append(int(row["rained"]))
+
+      bs_clim = brier(clim_list, outcomes)
+      bs_analog = brier(analog_list, outcomes)
+      skill = 1 - bs_analog / bs_clim
+      print(f"Climatology: {bs_clim:.3f}")
+      print(f"Analogs:     {bs_analog:.3f}")
+      print(f"Skill:       {skill:.2f}")
+
+  - id: c8
+    type: concept
+    title: What you just found
+    body: |
+      Your analog forecasts were about **22% better than climatology** over a whole year of real New York
+      weather they had never seen. That's real forecasting skill, made from 30 years of METARs and a
+      few filters.
+
+      Keep it in perspective, though. The NWS combines dozens of computer models, radar, satellites, and
+      human forecasters, so it usually scores better still. In the project you'll log your forecasts
+      next to theirs every morning and see how close you can get. **Beating climatology is the real
+      win.** Getting anywhere near the NWS with your own program would be remarkable.
+
+  - id: c9
+    type: challenge
+    title: "Bonus: a reliability diagram"
+    body: |
+      There's another way to judge forecasts: on the days you said **30%**, did it rain about **30%** of
+      the time? If so, your forecasts are **reliable**.
+
+      The backtest from the last card is ready to use. Round each analog forecast to the nearest tenth,
+      then:
+
+      1. make a DataFrame with two columns, `forecast` (the rounded forecasts) and `rained` (the
+         outcomes): `pd.DataFrame({"forecast": ..., "rained": ...})`
+      2. `reliability` = for each forecast value, the fraction of days it rained (a `groupby` from
+         Unit 9)
+      3. plot `reliability.index` (x) against `reliability.values` (y) with `marker="o"` and
+         `label="Analogs"`, plus a dashed diagonal from (0, 0) to (1, 1) labeled `"Perfect"`
+
+      Points **above** the diagonal mean it rained **more** often than you said. What do you notice?
+    starter: |
+      import pandas as pd
+      import matplotlib.pyplot as plt
+
+      df = pd.read_csv("lga_days.csv")
+      past = df[df["year"] < 2025]
+      test = df[df["year"] == 2025]
+
+      # the backtest from the last card (ready to use)
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      def analog_probability(df, today, window=30):
+          days = season(df, today["doy"], window)
+          spread = days["temp_f"] - days["dewpt_f"]
+          today_spread = today["temp_f"] - today["dewpt_f"]
+          match = days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4)
+                       & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5)
+                       & ((spread - today_spread).abs() <= 4)]
+          if len(match) == 0:
+              return 0, 0
+          return match["rained"].mean(), len(match)
+
+      analog_list, outcomes = [], []
+      for i in range(len(test)):
+          row = test.iloc[i]
+          p_analog, n = analog_probability(past, row)
+          if n < 10:
+              p_analog = season(past, row["doy"], 7)["rained"].mean()
+          analog_list.append(p_analog)
+          outcomes.append(int(row["rained"]))
+
+
+      # 1. round every analog forecast to the nearest tenth (a new list)
+      # 2. put the rounded forecasts and the outcomes in a DataFrame
+      # 3. group by forecast, and take the mean of rained: call it reliability
+      # 4. plot reliability with circles, the dashed diagonal, labels, a legend, and show it
+
+    tests:
+      - name: "On 30% days, it rained 33% of the time"
+        check: |
+          assert approx(reliability.loc[0.3], 0.333, 0.005), f"reliability at 0.3 should be about 0.33, got {reliability.loc[0.3]}"
+      - name: The diagram
+        check: |
+          assert plots, "Make the chart, and call plt.show()."
+          ax = plots[-1]["axes"][0]
+          assert len(ax["lines"]) >= 2, "Plot the reliability line and the diagonal."
+          assert any(ln["linestyle"] in ("--", "dashed") for ln in ax["lines"]), "Draw the diagonal dashed (linestyle=\"--\")."
+          assert any(ln["marker"] == "o" for ln in ax["lines"]), "Mark the reliability points with marker=\"o\"."
+          assert len(ax["legend"]) >= 2, "Add a legend with both lines."
+    hints:
+      - "`rounded = []`, then loop over `analog_list` appending `round(p * 10) / 10`. Then `table = pd.DataFrame({\"forecast\": rounded, \"rained\": outcomes})`."
+      - "`reliability = table.groupby(\"forecast\")[\"rained\"].mean()`"
+      - |
+        ```python
+        plt.plot(reliability.index, reliability.values, marker="o", label="Analogs")
+        plt.plot([0, 1], [0, 1], linestyle="--", color="gray", label="Perfect")
+        plt.xlabel("Forecast chance of rain")
+        plt.ylabel("How often it rained")
+        plt.legend()
+        plt.show()
+        ```
+    solution: |
+      import pandas as pd
+      import matplotlib.pyplot as plt
+
+      df = pd.read_csv("lga_days.csv")
+      past = df[df["year"] < 2025]
+      test = df[df["year"] == 2025]
+
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      def analog_probability(df, today, window=30):
+          days = season(df, today["doy"], window)
+          spread = days["temp_f"] - days["dewpt_f"]
+          today_spread = today["temp_f"] - today["dewpt_f"]
+          match = days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4)
+                       & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5)
+                       & ((spread - today_spread).abs() <= 4)]
+          if len(match) == 0:
+              return 0, 0
+          return match["rained"].mean(), len(match)
+
+      analog_list, outcomes = [], []
+      for i in range(len(test)):
+          row = test.iloc[i]
+          p_analog, n = analog_probability(past, row)
+          if n < 10:
+              p_analog = season(past, row["doy"], 7)["rained"].mean()
+          analog_list.append(p_analog)
+          outcomes.append(int(row["rained"]))
+
+      rounded = []
+      for p in analog_list:
+          rounded.append(round(p * 10) / 10)
+      table = pd.DataFrame({"forecast": rounded, "rained": outcomes})
+      reliability = table.groupby("forecast")["rained"].mean()
+      print(reliability)
+
+      plt.plot(reliability.index, reliability.values, marker="o", label="Analogs")
+      plt.plot([0, 1], [0, 1], linestyle="--", color="gray", label="Perfect")
+      plt.title("Reliability of analog forecasts, KLGA 2025")
+      plt.xlabel("Forecast chance of rain")
+      plt.ylabel("How often it rained")
+      plt.legend()
+      plt.show()

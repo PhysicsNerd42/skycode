@@ -1,0 +1,250 @@
+title: Hurricane Tracks and the Haversine Formula
+summary: Plot a real hurricane's path and use spherical trig to find how close it came to KLGA.
+minutes: 9
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌀
+    title: Hurricanes far from the beach?
+    body: |
+      Hurricanes don't stop at the coast, and their rain can do its worst damage far inland. In June 1972
+      the remains of **Hurricane Agnes** stalled over the Northeast, dumped more than a foot of rain in
+      places, and sent the Susquehanna River over its levees.
+
+      In this lesson you'll measure how close Agnes came to New York's LaGuardia Airport (**KLGA**).
+
+      `hurricanes.csv` comes from **HURDAT2**, the National Hurricane Center's official record of every
+      Atlantic storm. It has one row for each position fix, usually every 6 hours.
+
+  - id: c2
+    type: concept
+    title: One storm's track
+    body: |
+      Storm names get reused, so filter on **name and year**. The columns you'll use most:
+      `date`, `time_utc`, `status`, `lat`, `lon`, `wind_kt`, `pressure_mb`.
+
+      | status | Meaning |
+      |---|---|
+      | TD / TS / HU | tropical depression / storm / hurricane |
+      | EX | extratropical (it lost its tropical structure) |
+    code: |
+      import pandas as pd
+
+      h = pd.read_csv("hurricanes.csv")
+      agnes = h[(h["name"] == "Agnes") & (h["year"] == 1972)]
+      print(len(agnes), "positions")
+      print(agnes[["date", "time_utc", "status", "lat", "lon", "wind_kt"]].tail(8))
+
+  - id: c3
+    type: concept
+    title: A track map
+    body: |
+      Plot **longitude on x** and **latitude on y**, and the track looks like a map. Western longitudes
+      are negative, so −90 is to the left of −75, just like on a map.
+    code: |
+      import pandas as pd
+      import matplotlib.pyplot as plt
+
+      h = pd.read_csv("hurricanes.csv")
+      agnes = h[(h["name"] == "Agnes") & (h["year"] == 1972)]
+
+      plt.plot(agnes["lon"], agnes["lat"], marker=".", color="tab:blue", label="Agnes 1972")
+      plt.plot(-73.88, 40.78, marker="*", markersize=15, color="red", label="KLGA")
+      plt.axis("equal")
+      plt.legend()
+      plt.title("Hurricane Agnes, June 1972")
+      plt.xlabel("Longitude")
+      plt.ylabel("Latitude")
+      plt.show()
+
+  - id: c4
+    type: concept
+    title: Distance on a sphere
+    body: |
+      You can't use the Pythagorean theorem for distances on Earth, because it's a **sphere**. The
+      **haversine formula** (from spherical trigonometry) gives the distance along the surface:
+
+      a = sin²(Δφ/2) + cos φ₁ · cos φ₂ · sin²(Δλ/2)
+      **d = 2R · asin(√a)**
+
+      φ is latitude and λ is longitude, both **in radians**. R = 3958.8 miles (Earth's radius).
+
+      You don't need to know trig to use it. The function below does the math.
+    code: |
+      import math
+
+      def haversine_mi(lat1, lon1, lat2, lon2):
+          p1 = math.radians(lat1)
+          p2 = math.radians(lat2)
+          dphi = math.radians(lat2 - lat1)
+          dlam = math.radians(lon2 - lon1)
+          a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
+          return 2 * 3958.8 * math.asin(math.sqrt(a))
+
+      # KLGA to Philadelphia International (KPHL)
+      print(round(haversine_mi(40.78, -73.88, 39.87, -75.24), 1), "miles")
+
+  - id: c5
+    type: predict
+    title: Degrees or radians?
+    body: |
+      `math.sin` expects an angle in **radians**, and latitudes are in degrees. What would happen if you forgot `math.radians()` and passed degrees straight into `math.sin`?
+    choices:
+      - "Python would convert them for you"
+      - "An error"
+      - "A wrong distance, with no error at all"
+      - "The distance in kilometers instead"
+    answer: 2
+    explain: |
+      `math.sin` happily takes any number and assumes it's radians, so you'd get a confident, totally
+      wrong answer. It's the most common bug in weather math.
+
+  - id: c6
+    type: write
+    title: Agnes's closest approach
+    body: |
+      `haversine_mi` from the concept card is already in the code below. Use it to find where Agnes
+      came **closest to KLGA** (40.78, −73.88).
+
+      Loop over the track with `for lat, lon in zip(agnes["lat"], agnes["lon"]):`. (`zip` pairs up
+      two columns, one row at a time.) Keep track of the smallest distance.
+
+      Make `closest_mi` (rounded to 1 decimal) and print it.
+    starter: |
+      import math
+      import pandas as pd
+
+      h = pd.read_csv("hurricanes.csv")
+      agnes = h[(h["name"] == "Agnes") & (h["year"] == 1972)]
+
+      # haversine_mi from the concept card (ready to use)
+      def haversine_mi(lat1, lon1, lat2, lon2):
+          p1 = math.radians(lat1)
+          p2 = math.radians(lat2)
+          dphi = math.radians(lat2 - lat1)
+          dlam = math.radians(lon2 - lon1)
+          a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
+          return 2 * 3958.8 * math.asin(math.sqrt(a))
+
+
+      # 1. start closest_mi at a huge number, so the first real distance beats it
+      # 2. loop over Agnes's track points (lat, lon) with zip
+      # 3. if this point's distance to KLGA is smaller than closest_mi, save it
+      # 4. round closest_mi to 1 decimal and print it
+
+    tests:
+      - name: haversine_mi works
+        check: |
+          assert approx(haversine_mi(40.78, -73.88, 39.87, -75.24), 95.3, 0.1), f"KLGA to KPHL should be about 95.3 miles, got {haversine_mi(40.78, -73.88, 39.87, -75.24)}"
+          assert approx(haversine_mi(0, 0, 0, 1), 69.1, 0.1), "One degree of longitude at the equator is about 69.1 miles."
+      - name: closest_mi
+        check: |
+          assert approx(closest_mi, 47.4, 0.05), f"Agnes's closest approach should be 47.4 miles, got {closest_mi}"
+      - name: Printed it
+        check: |
+          assert "47.4" in output, "Print closest_mi."
+    hints:
+      - Start with `closest_mi = 99999`, then compare each distance inside the loop.
+      - '`d = haversine_mi(40.78, -73.88, lat, lon)` and `if d < closest_mi: closest_mi = d`'
+      - |
+        ```python
+        closest_mi = 99999
+        for lat, lon in zip(agnes["lat"], agnes["lon"]):
+            d = haversine_mi(40.78, -73.88, lat, lon)
+            if d < closest_mi:
+                closest_mi = d
+        closest_mi = round(closest_mi, 1)
+        print(closest_mi)
+        ```
+    solution: |
+      import math
+      import pandas as pd
+
+      h = pd.read_csv("hurricanes.csv")
+      agnes = h[(h["name"] == "Agnes") & (h["year"] == 1972)]
+
+
+      def haversine_mi(lat1, lon1, lat2, lon2):
+          p1 = math.radians(lat1)
+          p2 = math.radians(lat2)
+          dphi = math.radians(lat2 - lat1)
+          dlam = math.radians(lon2 - lon1)
+          a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
+          return 2 * 3958.8 * math.asin(math.sqrt(a))
+
+
+      closest_mi = 99999
+      for lat, lon in zip(agnes["lat"], agnes["lon"]):
+          d = haversine_mi(40.78, -73.88, lat, lon)
+          if d < closest_mi:
+              closest_mi = d
+      closest_mi = round(closest_mi, 1)
+      print(closest_mi)
+
+  - id: c7
+    type: challenge
+    title: "Bonus: a whole column of distances"
+    body: |
+      Instead of tracking the minimum yourself, build a **list** of distances, store it as a new
+      column `agnes["dist_mi"]`, and use `.idxmin()` to find the **row** of the closest approach.
+      Print its date, time, and status.
+
+      (The starter already does `.copy()`, so pandas knows you mean to change this filtered table.
+      `haversine_mi` is in there too.)
+    starter: |
+      import math
+      import pandas as pd
+
+      h = pd.read_csv("hurricanes.csv")
+      agnes = h[(h["name"] == "Agnes") & (h["year"] == 1972)].copy()
+
+      # haversine_mi from the concept card (ready to use)
+      def haversine_mi(lat1, lon1, lat2, lon2):
+          p1 = math.radians(lat1)
+          p2 = math.radians(lat2)
+          dphi = math.radians(lat2 - lat1)
+          dlam = math.radians(lon2 - lon1)
+          a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
+          return 2 * 3958.8 * math.asin(math.sqrt(a))
+
+
+      # 1. build a list of distances to KLGA, one for each row of agnes
+      # 2. store the list as a new column, agnes["dist_mi"]
+      # 3. find the closest row with idxmin, then print its date, time, and status
+
+    tests:
+      - name: dist_mi column
+        check: |
+          assert "dist_mi" in agnes.columns, "Add a dist_mi column to agnes."
+          assert approx(agnes["dist_mi"].min(), 47.4, 0.05), f"The smallest distance should be 47.4, got {agnes['dist_mi'].min()}"
+      - name: Printed the closest row
+        check: |
+          assert "1972-06-22" in output and "EX" in output, "Print the date (1972-06-22) and status (EX) of the closest approach."
+    hints:
+      - Build `dists = []` with a loop, then `agnes["dist_mi"] = dists`.
+      - '`row = agnes.loc[agnes["dist_mi"].idxmin()]` gets that row.'
+      - '`print(row["date"], row["time_utc"], row["status"])`'
+    solution: |
+      import math
+      import pandas as pd
+
+      h = pd.read_csv("hurricanes.csv")
+      agnes = h[(h["name"] == "Agnes") & (h["year"] == 1972)].copy()
+
+
+      def haversine_mi(lat1, lon1, lat2, lon2):
+          p1 = math.radians(lat1)
+          p2 = math.radians(lat2)
+          dphi = math.radians(lat2 - lat1)
+          dlam = math.radians(lon2 - lon1)
+          a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
+          return 2 * 3958.8 * math.asin(math.sqrt(a))
+
+
+      dists = []
+      for lat, lon in zip(agnes["lat"], agnes["lon"]):
+          dists.append(haversine_mi(40.78, -73.88, lat, lon))
+      agnes["dist_mi"] = dists
+
+      row = agnes.loc[agnes["dist_mi"].idxmin()]
+      print(row["date"], row["time_utc"], row["status"], round(row["dist_mi"], 1))

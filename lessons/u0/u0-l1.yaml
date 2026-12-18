@@ -1,0 +1,162 @@
+title: Hello, Atmosphere
+summary: Your first line of Python, and why meteorologists code.
+minutes: 5
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌪️
+    title: Every forecast starts as code
+    body: |
+      The weather app on your phone, the radar loop on TV, the tornado warning that
+      buzzes your phone — all of it is produced by **code**.
+
+      Forecast models that simulate the atmosphere are programs. And when meteorologists
+      at the National Weather Service, NCAR, and universities analyze that data, they mostly
+      use **Python**.
+
+      Python is the language you'll use in college meteorology courses. Let's write your first
+      line. It takes about 30 seconds.
+
+  - id: c2
+    type: concept
+    title: Make Python talk
+    body: |
+      `print()` tells Python to show something on the screen.
+
+      Text goes inside **quotes**. Python calls a piece of text a **string**.
+
+      Tap **▶ Run** to run this code.
+    code: |
+      print("Hello, atmosphere!")
+
+  - id: c3
+    type: predict
+    title: Two lines
+    body: What will this code print?
+    code: |
+      print("{{station}}")
+      print("{{city}}")
+    choices:
+      - "{{station}} {{city}}  (on one line)"
+      - "{{station}}, then {{city}} on the next line"
+      - "An error, because there are two prints"
+    answer: 1
+    explain: |
+      Each `print()` starts a **new line**. Python runs your code from top to bottom,
+      one line at a time.
+
+      **{{station}}** is the ID for the {{airport}} weather station. Every weather station
+      has a 4-letter ID like this. US airport IDs start with **K**.
+
+  - id: c4
+    type: concept
+    title: Comments
+    body: |
+      Anything after a `#` is a **comment**. Python ignores it completely. Comments are notes
+      for humans, so you can explain what your code does.
+
+      Try editing the message and running it again. You can't break anything!
+    code: |
+      # This is a comment. Python skips it.
+      print("Station {{station}} reporting")  # comments can go at the end of a line too
+
+  - id: c5
+    type: write
+    title: Your first program
+    body: |
+      Write a program that prints exactly these two lines:
+
+      ```
+      Station: {{station}}
+      Status: online
+      ```
+    starter: |
+      # Line 1: print Station: {{station}}
+
+      # Line 2: print Status: online
+
+    tests:
+      - name: 'First line is "Station: {{station}}"'
+        check: |
+          assert len(lines) >= 1, "Nothing was printed yet. Use print()."
+          assert lines[0] == "Station: {{station}}", f"Your first line is {lines[0]!r}. Check the spelling, capital letters, and the colon."
+      - name: 'Second line is "Status: online"'
+        check: |
+          assert len(lines) >= 2, "I only see one line. You need a second print()."
+          assert lines[1] == "Status: online", f"Your second line is {lines[1]!r}."
+    hints:
+      - You need two `print()` lines, one for each line of output.
+      - "The text goes inside quotes: `print(\"...\")`. Capital letters and the colon must match exactly."
+      - |
+        It looks like this. Fill in the second one:
+        ```python
+        print("Station: {{station}}")
+        print("________")
+        ```
+    solution: |
+      print("Station: {{station}}")
+      print("Status: online")
+
+  - id: c6
+    type: fix
+    title: Fix the warning
+    body: |
+      This code is supposed to print a weather alert, but it has a bug. Tap **Check** to see
+      the error, then fix it.
+
+      Reading error messages is a real skill. Professional programmers see them all day!
+    starter: |
+      print("Tornado Watch issued)
+    tests:
+      - name: Prints "Tornado Watch issued"
+        check: |
+          assert "Tornado Watch issued" in output, "The message should be exactly: Tornado Watch issued"
+    hints:
+      - Look closely at the quote marks. How many are there?
+      - Every opening `"` needs a closing `"`. The closing one is missing.
+      - 'Add a `"` right after the word `issued`, before the `)`.'
+    solution: |
+      print("Tornado Watch issued")
+
+  - id: c7
+    type: challenge
+    title: "Bonus: draw a tornado"
+    body: |
+      Use `print()` to draw a tornado with text characters. It needs **at least 4 lines**, and
+      each line should be **narrower** than the one above (fewer characters, not counting spaces
+      at the start).
+
+      For example:
+      ```
+      ~~~~~~~~~~
+        ~~~~~~
+         ~~~~
+          ~~
+      ```
+    starter: |
+      # Draw your tornado here, one print() per line.
+      # Start wide at the top and make each line a little shorter.
+
+    tests:
+      - name: At least 4 lines
+        check: |
+          assert len(lines) >= 4, f"I count {len(lines)} lines. You need at least 4."
+      - name: Each line is narrower than the one above
+        check: |
+          widths = [len(l) for l in lines]
+          for a, b in zip(widths, widths[1:]):
+              assert b < a, "Each line needs fewer characters than the line above it."
+    hints:
+      - Use one `print()` for each line of the tornado.
+      - You can put spaces at the start of the text, inside the quotes, to center it.
+      - |
+        Start like this:
+        ```python
+        print("##########")
+        print("  ######")
+        ```
+    solution: |
+      print("##########")
+      print("  ######")
+      print("   ####")
+      print("    ##")

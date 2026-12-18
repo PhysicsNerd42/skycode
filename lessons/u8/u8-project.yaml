@@ -1,0 +1,296 @@
+kind: project
+title: "{{station}} Meteogram"
+summary: "Putting it together: a two-panel meteogram of the storm passage, like the ones NWS forecasters use."
+minutes: 25
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌦️
+    title: "Mission: the forecaster's favorite chart"
+    body: |
+      A **meteogram** stacks several graphs that share the same time axis: temperature and dew point
+      on top, pressure below, sometimes wind at the bottom. One glance shows the whole story of a
+      storm going by.
+
+      Remember the storm passage from the Lists & Loops project? You found the numbers. Now you'll
+      **show** them. Here's what to look for when you're done:
+
+      - The pressure bottoms out in mid-afternoon, when the low passes closest.
+      - The dew point climbs as moist air surges in, then **crashes** behind the cold front.
+
+  - id: c2
+    type: project
+    title: Build the meteogram
+    body: |
+      **New tool: subplots.** To stack graphs, ask matplotlib for a figure with 2 rows of axes:
+
+      ```python
+      fig, (top, bottom) = plt.subplots(2, 1, sharex=True, figsize=(8, 7))
+      top.plot(hours, temps)          # draw on the top panel
+      bottom.plot(hours, pressure)    # draw on the bottom panel
+      ```
+
+      On an axes object, the label functions start with `set_`: `top.set_title(...)`,
+      `top.set_ylabel(...)`, `bottom.set_xlabel(...)`. `plot`, `scatter`, `legend`, `grid`, and
+      `axhline` keep the same names. `fig.suptitle(...)` puts one big title over the whole figure.
+
+      `sharex=True` makes both panels use the same x-axis, so the hours line up.
+    starter: |
+      # ============================================
+      #  {{station}} METEOGRAM
+      # ============================================
+      import matplotlib.pyplot as plt
+
+      # ---- 1. The data (index = hour, 0 = midnight) ----
+      temps = [38, 37, 37, 36, 36, 37, 39, 42, 45, 48, 51, 53,
+               55, 56, 54, 50, 46, 43, 41, 40, 39, 38, 37, 36]
+      dewpoints = [30, 30, 31, 31, 32, 33, 35, 38, 41, 44, 47, 50,
+                   52, 53, 52, 46, 38, 33, 30, 28, 27, 26, 26, 25]
+      pressure = [1013.0, 1012.8, 1012.5, 1012.1, 1011.6, 1011.0,
+                  1010.2, 1009.3, 1008.1, 1006.8, 1005.1, 1003.0,
+                  1001.2, 999.9, 998.9, 998.6, 999.8, 1001.5,
+                  1003.1, 1004.4, 1005.5, 1006.3, 1007.0, 1007.6]
+      hours = list(range(24))
+
+
+      # ---- 2. Find the key moments ----
+      # low_hour: the hour of the LOWEST pressure  (a loop, or pressure.index(min(pressure)))
+      # biggest_dew_drop_hour: the hour where the dew point fell the most from the hour before
+      #   (that's when the cold front passed!)
+
+
+
+      # ---- 3. Make the figure ----
+      # fig, (top, bottom) = plt.subplots(2, 1, sharex=True, figsize=(8, 7))
+
+
+
+      # ---- 4. Top panel: temperature and dew point ----
+      # red line for temperature, green line for dew point, each with a label
+      # a legend, a grid, a y-axis label in °F, and a title for the panel
+      # draw a dashed vertical line at the cold front hour:  top.axvline(...)
+
+
+
+      # ---- 5. Bottom panel: pressure ----
+      # a line for pressure, a y-axis label in hPa, an x-axis label, a grid
+      # mark the lowest pressure with ONE big dot:  bottom.scatter([x], [y], ...)
+
+
+
+      # ---- 6. Finish ----
+      # fig.suptitle with "{{station}}" in it, then plt.show()
+      # print when the low passed and when the front passed
+
+    tests:
+      - name: Found the key moments
+        check: |
+          assert low_hour == 15, f"low_hour should be 15, got {low_hour}"
+          assert biggest_dew_drop_hour == 16, f"biggest_dew_drop_hour should be 16 (46 → 38), got {biggest_dew_drop_hour}"
+      - name: A figure with two stacked panels
+        check: |
+          assert plots, "I don't see a figure. Did you call plt.show()?"
+          assert len(plots[0]["axes"]) == 2, f"The figure should have 2 panels, it has {len(plots[0]['axes'])}."
+      - name: Top panel has temperature (red) and dew point (green) with a legend
+        check: |
+          top_ = plots[0]["axes"][0]
+          by_y = {tuple(int(v) for v in ln["y"]): ln for ln in top_["lines"] if len(ln["y"]) == 24}
+          assert tuple(temps) in by_y and tuple(dewpoints) in by_y, "Plot both temps and dewpoints on the top panel."
+          assert by_y[tuple(temps)]["color"] in ("red", "r", "tab:red", "#ff0000"), "Make the temperature line red."
+          assert by_y[tuple(dewpoints)]["color"] in ("green", "g", "tab:green", "#008000"), "Make the dew point line green."
+          assert len(top_["legend"]) >= 2, "Add a legend to the top panel (label both lines)."
+          assert "°F" in top_["ylabel"] or "F)" in top_["ylabel"], "Label the top y-axis with °F."
+      - name: Top panel marks the cold front
+        check: |
+          top_ = plots[0]["axes"][0]
+          assert any(ln["x"] == [16.0, 16.0] and ln["linestyle"] == "--" for ln in top_["lines"]), "Draw a dashed vertical line at the front hour: top.axvline(biggest_dew_drop_hour, linestyle='--')."
+      - name: Bottom panel has pressure and marks the low
+        check: |
+          bot = plots[0]["axes"][1]
+          assert any([round(y, 1) for y in ln["y"]] == pressure for ln in bot["lines"]), "Plot the pressure on the bottom panel."
+          assert "hPa" in bot["ylabel"], "Label the bottom y-axis with hPa."
+          assert bot["xlabel"], "Label the x-axis of the bottom panel."
+          pts = [(x, y) for s in bot["scatters"] for x, y in zip(s["x"], s["y"])]
+          assert any(approx(x, 15) and approx(y, 998.6) for x, y in pts), "Mark the lowest pressure (hour 15, 998.6 hPa) with bottom.scatter."
+      - name: Grids, panel title, and an overall {{station}} title
+        check: |
+          top_, bot = plots[0]["axes"]
+          assert top_["grid"] and bot["grid"], "Turn on the grid in both panels."
+          assert top_["title"], "Give the top panel a title with top.set_title(...)."
+          assert "{{station}}" in plots[0]["suptitle"], "Add fig.suptitle(...) with {{station}} in it."
+      - name: Printed the key moments
+        check: |
+          assert "15" in output and "16" in output, "Print when the low passed (hour 15) and when the front passed (hour 16)."
+    hints:
+      - |
+        For `biggest_dew_drop_hour`, loop `for i in range(1, len(dewpoints))`, compute
+        `drop = dewpoints[i - 1] - dewpoints[i]`, and remember the `i` with the biggest drop (just
+        like `index_of_max`).
+      - |
+        Everything you know from `plt.` works on `top.` and `bottom.`, except the labels get `set_`
+        in front. The low-pressure dot is
+        `bottom.scatter([low_hour], [pressure[low_hour]], s=120, color="black", zorder=3)`
+        (`s` is the dot size, and `zorder=3` draws it on top of the line).
+      - |
+        ```python
+        fig, (top, bottom) = plt.subplots(2, 1, sharex=True, figsize=(8, 7))
+
+        top.plot(hours, temps, color="red", label="Temperature")
+        top.plot(hours, dewpoints, color="green", label="Dew point")
+        top.axvline(biggest_dew_drop_hour, color="blue", linestyle="--", label="Cold front")
+        top.set_ylabel("°F")
+        top.set_title("Temperature and dew point")
+        top.legend()
+        top.grid(True)
+
+        bottom.plot(hours, pressure, color="purple")
+        bottom.scatter([low_hour], [pressure[low_hour]], s=120, color="black", zorder=3)
+        bottom.set_ylabel("Pressure (hPa)")
+        bottom.set_xlabel("Hour")
+        bottom.grid(True)
+
+        fig.suptitle("{{station}} storm passage")
+        plt.show()
+        ```
+    solution: |
+      # ============================================
+      #  {{station}} METEOGRAM
+      # ============================================
+      import matplotlib.pyplot as plt
+
+      # ---- 1. The data (index = hour, 0 = midnight) ----
+      temps = [38, 37, 37, 36, 36, 37, 39, 42, 45, 48, 51, 53,
+               55, 56, 54, 50, 46, 43, 41, 40, 39, 38, 37, 36]
+      dewpoints = [30, 30, 31, 31, 32, 33, 35, 38, 41, 44, 47, 50,
+                   52, 53, 52, 46, 38, 33, 30, 28, 27, 26, 26, 25]
+      pressure = [1013.0, 1012.8, 1012.5, 1012.1, 1011.6, 1011.0,
+                  1010.2, 1009.3, 1008.1, 1006.8, 1005.1, 1003.0,
+                  1001.2, 999.9, 998.9, 998.6, 999.8, 1001.5,
+                  1003.1, 1004.4, 1005.5, 1006.3, 1007.0, 1007.6]
+      hours = list(range(24))
+
+
+      # ---- 2. Find the key moments ----
+      low_hour = pressure.index(min(pressure))
+
+      biggest_dew_drop_hour = 1
+      biggest_drop = 0
+      for i in range(1, len(dewpoints)):
+          drop = dewpoints[i - 1] - dewpoints[i]
+          if drop > biggest_drop:
+              biggest_drop = drop
+              biggest_dew_drop_hour = i
+
+
+      # ---- 3. Make the figure ----
+      fig, (top, bottom) = plt.subplots(2, 1, sharex=True, figsize=(8, 7))
+
+
+      # ---- 4. Top panel: temperature and dew point ----
+      top.plot(hours, temps, color="red", label="Temperature")
+      top.plot(hours, dewpoints, color="green", label="Dew point")
+      top.axvline(biggest_dew_drop_hour, color="blue", linestyle="--", label="Cold front")
+      top.set_ylabel("°F")
+      top.set_title("Temperature and dew point")
+      top.legend()
+      top.grid(True)
+
+
+      # ---- 5. Bottom panel: pressure ----
+      bottom.plot(hours, pressure, color="purple")
+      bottom.scatter([low_hour], [pressure[low_hour]], s=120, color="black", zorder=3)
+      bottom.set_ylabel("Pressure (hPa)")
+      bottom.set_xlabel("Hour (local time)")
+      bottom.grid(True)
+
+
+      # ---- 6. Finish ----
+      fig.suptitle("{{station}} storm passage")
+      plt.show()
+
+      print(f"The low passed at hour {low_hour} ({pressure[low_hour]} hPa).")
+      print(f"The cold front passed at hour {biggest_dew_drop_hour}.")
+
+  - id: c3
+    type: challenge
+    title: "Stretch goal: a wind panel"
+    body: |
+      Add a **third panel** at the bottom with the gusts as a **bar chart**. Draw a dashed line at
+      **46 mph**, the Wind Advisory threshold.
+
+      Change the subplots line to `plt.subplots(3, 1, sharex=True, figsize=(8, 9))` and unpack three
+      axes: `fig, (top, middle, bottom) = ...`. A two-panel version of your meteogram is already in
+      the code below, so you only need to add the new panel.
+    starter: |
+      import matplotlib.pyplot as plt
+
+      temps = [38, 37, 37, 36, 36, 37, 39, 42, 45, 48, 51, 53,
+               55, 56, 54, 50, 46, 43, 41, 40, 39, 38, 37, 36]
+      pressure = [1013.0, 1012.8, 1012.5, 1012.1, 1011.6, 1011.0,
+                  1010.2, 1009.3, 1008.1, 1006.8, 1005.1, 1003.0,
+                  1001.2, 999.9, 998.9, 998.6, 999.8, 1001.5,
+                  1003.1, 1004.4, 1005.5, 1006.3, 1007.0, 1007.6]
+      gusts = [12, 10, 12, 14, 15, 18, 20, 22, 25, 28, 32, 38,
+               45, 52, 58, 49, 47, 40, 33, 28, 24, 20, 18, 15]
+      hours = list(range(24))
+
+      # 1. change this line so it makes 3 panels: top, middle, and bottom
+      fig, (top, middle) = plt.subplots(2, 1, sharex=True, figsize=(8, 7))
+
+      top.plot(hours, temps, color="red")
+      top.set_ylabel("°F")
+      middle.plot(hours, pressure, color="purple")
+      middle.set_ylabel("hPa")
+
+      # 2. bottom panel: a bar chart of the gusts
+      # 3. bottom panel: a dashed horizontal line at the 46 mph advisory threshold
+
+      fig.suptitle("{{station}} storm passage")
+      plt.show()
+
+    tests:
+      - name: Three panels
+        check: |
+          assert plots and len(plots[0]["axes"]) == 3, "Make a figure with 3 panels."
+      - name: Gust bars with the advisory line
+        check: |
+          wind = plots[0]["axes"][2]
+          assert wind["bars"] and wind["bars"][0]["heights"] == gusts, "The bottom panel should be a bar chart of the gusts."
+          assert any(ln["y"] == [46.0, 46.0] and ln["linestyle"] == "--" for ln in wind["lines"]), "Add a dashed axhline at 46."
+    hints:
+      - '`fig, (top, middle, bottom) = plt.subplots(3, 1, sharex=True, figsize=(8, 9))`'
+      - '`bottom.bar(hours, gusts)` and `bottom.axhline(46, linestyle="--")`'
+      - |
+        ```python
+        fig, (top, middle, bottom) = plt.subplots(3, 1, sharex=True, figsize=(8, 9))
+        top.plot(hours, temps, color="red")
+        middle.plot(hours, pressure, color="purple")
+        bottom.bar(hours, gusts, color="tab:orange")
+        bottom.axhline(46, color="black", linestyle="--")
+        bottom.set_ylabel("Gust (mph)")
+        plt.show()
+        ```
+    solution: |
+      import matplotlib.pyplot as plt
+
+      temps = [38, 37, 37, 36, 36, 37, 39, 42, 45, 48, 51, 53,
+               55, 56, 54, 50, 46, 43, 41, 40, 39, 38, 37, 36]
+      pressure = [1013.0, 1012.8, 1012.5, 1012.1, 1011.6, 1011.0,
+                  1010.2, 1009.3, 1008.1, 1006.8, 1005.1, 1003.0,
+                  1001.2, 999.9, 998.9, 998.6, 999.8, 1001.5,
+                  1003.1, 1004.4, 1005.5, 1006.3, 1007.0, 1007.6]
+      gusts = [12, 10, 12, 14, 15, 18, 20, 22, 25, 28, 32, 38,
+               45, 52, 58, 49, 47, 40, 33, 28, 24, 20, 18, 15]
+      hours = list(range(24))
+
+      fig, (top, middle, bottom) = plt.subplots(3, 1, sharex=True, figsize=(8, 9))
+      top.plot(hours, temps, color="red")
+      top.set_ylabel("°F")
+      middle.plot(hours, pressure, color="purple")
+      middle.set_ylabel("hPa")
+      bottom.bar(hours, gusts, color="tab:orange")
+      bottom.axhline(46, color="black", linestyle="--")
+      bottom.set_ylabel("Gust (mph)")
+      bottom.set_xlabel("Hour")
+      fig.suptitle("{{station}} storm passage")
+      plt.show()

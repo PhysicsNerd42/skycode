@@ -1,0 +1,265 @@
+title: Drawing a Hodograph
+summary: Plot the tornado forecaster's favorite chart, using the u and v formulas from the Trig & Wind unit.
+optional: true
+minutes: 9
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌀
+    title: The shape of a tornado day
+    body: |
+      A **hodograph** plots the wind at each height as a point, using **u on the x-axis and v on the
+      y-axis**, and connects the points from the ground upward.
+
+      Forecasters read its **shape**:
+
+      - **Long** hodograph → lots of shear → supercells possible
+      - **Curved clockwise** near the ground → veering winds → the storms' updrafts can rotate
+
+      A long, curving hodograph on a humid spring day makes SPC forecasters very nervous.
+
+      This lesson is **optional**, because it uses the sine and cosine formulas from Trig & Wind.
+
+  - id: c2
+    type: concept
+    title: From sounding to points
+    body: |
+      Convert every level of the sounding into (u, v) with the formula from Trig & Wind, collecting
+      two lists.
+    code: |
+      import math
+
+      sounding = [(0, 160, 15), (1, 200, 35), (3, 230, 45), (6, 250, 60)]
+
+      us = []
+      vs = []
+      for height, direction, speed in sounding:
+          rad = math.radians(direction)
+          us.append(round(-speed * math.sin(rad), 1))
+          vs.append(round(-speed * math.cos(rad), 1))
+
+      print("u:", us)
+      print("v:", vs)
+
+  - id: c3
+    type: concept
+    title: Equal axes and a crosshair
+    body: |
+      On a hodograph, 10 kt must look the same length in every direction, or the shape gets
+      stretched. `plt.axis("equal")` fixes that. Lines through zero with `plt.axhline(0)` and
+      `plt.axvline(0)` mark the center (calm).
+
+      `plt.text(x, y, "label")` writes text at a point, which is handy for marking the heights.
+    code: |
+      import math
+      import matplotlib.pyplot as plt
+
+      sounding = [(0, 160, 15), (1, 200, 35), (3, 230, 45), (6, 250, 60)]
+      us = []
+      vs = []
+      for height, direction, speed in sounding:
+          rad = math.radians(direction)
+          us.append(-speed * math.sin(rad))
+          vs.append(-speed * math.cos(rad))
+
+      plt.plot(us, vs, marker="o", color="tab:red", linewidth=2)
+      for i in range(len(sounding)):
+          plt.text(us[i] + 1, vs[i] + 1, f"{sounding[i][0]} km")
+      plt.axhline(0, color="gray")
+      plt.axvline(0, color="gray")
+      plt.axis("equal")
+      plt.title("Hodograph")
+      plt.xlabel("u (kt)")
+      plt.ylabel("v (kt)")
+      plt.show()
+
+  - id: c4
+    type: predict
+    title: Reading a hodograph
+    body: |
+      A hodograph is just a few points bunched up close to the center. What does that tell a
+      forecaster?
+    choices:
+      - "Strong shear: supercells likely"
+      - "Weak winds and little shear: storms will be short-lived"
+      - "A hurricane is coming"
+      - "The data is broken"
+    answer: 1
+    explain: |
+      Points near the center mean light winds at every level, so the wind barely changes with height.
+      That's weak shear. Storms that form will usually be ordinary "pulse" storms that rain out
+      quickly. On a summer afternoon in much of the country, that's the most common setup.
+
+  - id: c5
+    type: write
+    title: Plot the Oklahoma hodograph
+    body: |
+      Write `hodograph(sounding)` that:
+
+      1. converts every level to u and v
+      2. plots v against u as a line with circle markers
+      3. adds `axhline(0)` and `axvline(0)`, sets `plt.axis("equal")`, and labels both axes
+      4. **returns** the `(us, vs)` lists
+
+      Then call it on the Oklahoma sounding and add a title.
+    starter: |
+      import math
+      import matplotlib.pyplot as plt
+
+      oklahoma = [(0, 150, 18), (1, 190, 40), (3, 220, 45), (6, 240, 65)]
+
+
+      def hodograph(sounding):
+          # 1. loop over the levels: turn each (direction, speed) into u and v,
+          #    and collect them in two lists, us and vs
+          # 2. plot vs against us as a line with circle markers
+          # 3. add the two 0 lines, make the axes equal, and label both axes
+          # 4. return us, vs
+
+
+      # call it on the Oklahoma sounding, add a title, and show the plot
+
+    tests:
+      - name: Returns the u and v lists
+        check: |
+          us, vs = hodograph([(0, 270, 10), (1, 180, 20)])
+          assert approx(us[0], 10) and approx(vs[0], 0), f"For 270° at 10 kt, u should be 10 and v 0. Got {us[0]}, {vs[0]}"
+          assert approx(us[1], 0) and approx(vs[1], 20), f"For 180° at 20 kt, u should be 0 and v 20. Got {us[1]}, {vs[1]}"
+      - name: Plotted the Oklahoma hodograph
+        check: |
+          assert plots, "I don't see a plot. Did you call hodograph(oklahoma) and plt.show()?"
+          import math
+          ax = plots[0]["axes"][0]
+          main = [ln for ln in ax["lines"] if len(ln["x"]) == 4]
+          assert main, "Plot one line through all 4 levels."
+          ln = main[0]
+          exp_u = [-s * math.sin(math.radians(d)) for h, d, s in oklahoma]
+          exp_v = [-s * math.cos(math.radians(d)) for h, d, s in oklahoma]
+          assert all(approx(a, b, 0.2) for a, b in zip(ln["x"], exp_u)), "The x values should be the u components."
+          assert all(approx(a, b, 0.2) for a, b in zip(ln["y"], exp_v)), "The y values should be the v components."
+          assert ln["marker"] == "o", 'Use marker="o".'
+      - name: Crosshair, equal axes, labels, and title
+        check: |
+          ax = plots[0]["axes"][0]
+          zero_h = any(ln["y"] == [0.0, 0.0] for ln in ax["lines"])
+          zero_v = any(ln["x"] == [0.0, 0.0] for ln in ax["lines"])
+          assert zero_h and zero_v, "Add plt.axhline(0) and plt.axvline(0)."
+          assert ax["aspect"] in ("1.0", "equal"), 'Use plt.axis("equal").'
+          assert ax["xlabel"] and ax["ylabel"] and ax["title"], "Label both axes and add a title."
+    hints:
+      - Build `us` and `vs` with a loop, exactly like the first concept card.
+      - After the loop, call `plt.plot(us, vs, marker="o")` and the other `plt` functions, then `return us, vs`.
+      - |
+        ```python
+        def hodograph(sounding):
+            us = []
+            vs = []
+            for height, direction, speed in sounding:
+                rad = math.radians(direction)
+                us.append(-speed * math.sin(rad))
+                vs.append(-speed * math.cos(rad))
+            plt.plot(us, vs, marker="o")
+            plt.axhline(0, color="gray")
+            plt.axvline(0, color="gray")
+            plt.axis("equal")
+            plt.xlabel("u (kt)")
+            plt.ylabel("v (kt)")
+            return us, vs
+
+        hodograph(oklahoma)
+        plt.title("Central Oklahoma hodograph")
+        plt.show()
+        ```
+    solution: |
+      import math
+      import matplotlib.pyplot as plt
+
+      oklahoma = [(0, 150, 18), (1, 190, 40), (3, 220, 45), (6, 240, 65)]
+
+
+      def hodograph(sounding):
+          us = []
+          vs = []
+          for height, direction, speed in sounding:
+              rad = math.radians(direction)
+              us.append(-speed * math.sin(rad))
+              vs.append(-speed * math.cos(rad))
+          plt.plot(us, vs, marker="o", color="tab:red", linewidth=2)
+          plt.axhline(0, color="gray")
+          plt.axvline(0, color="gray")
+          plt.axis("equal")
+          plt.xlabel("u (kt)")
+          plt.ylabel("v (kt)")
+          return us, vs
+
+
+      hodograph(oklahoma)
+      plt.title("Central Oklahoma hodograph")
+      plt.show()
+
+  - id: c6
+    type: challenge
+    title: "Bonus: compare two days"
+    body: |
+      Plot the **Oklahoma** and **{{station}} summer day** hodographs on the **same** graph, each with a
+      label, plus a legend. You'll see right away which day has the shear.
+
+      Tip: `plt.plot` accepts `label=`, so add a `label` parameter to your function.
+    starter: |
+      import math
+      import matplotlib.pyplot as plt
+
+      oklahoma = [(0, 150, 18), (1, 190, 40), (3, 220, 45), (6, 240, 65)]
+      home_summer = [(0, 220, 8), (1, 240, 12), (3, 260, 18), (6, 270, 25)]
+
+      # 1. write hodograph(sounding, label): like the last card, but pass the label to plt.plot
+      # 2. call it once for each sounding
+      # 3. add a legend, then show the plot once at the end
+
+    tests:
+      - name: Two hodographs on one graph
+        check: |
+          assert plots, "I don't see a plot."
+          ax = plots[0]["axes"][0]
+          four = [ln for ln in ax["lines"] if len(ln["x"]) == 4]
+          assert len(four) >= 2, "Plot both soundings (4 points each) on the same graph."
+      - name: A legend naming both days
+        check: |
+          leg = plots[0]["axes"][0]["legend"]
+          assert len(leg) >= 2, "Give each line a label= and call plt.legend()."
+    hints:
+      - '`def hodograph(sounding, label):` and pass `label=label` to `plt.plot`.'
+      - Call it twice, then `plt.legend()` and `plt.show()` once at the end.
+      - |
+        ```python
+        hodograph(oklahoma, "Central Oklahoma")
+        hodograph(home_summer, "{{station}} summer day")
+        plt.legend()
+        plt.show()
+        ```
+    solution: |
+      import math
+      import matplotlib.pyplot as plt
+
+      oklahoma = [(0, 150, 18), (1, 190, 40), (3, 220, 45), (6, 240, 65)]
+      home_summer = [(0, 220, 8), (1, 240, 12), (3, 260, 18), (6, 270, 25)]
+
+
+      def hodograph(sounding, label):
+          us = []
+          vs = []
+          for height, direction, speed in sounding:
+              rad = math.radians(direction)
+              us.append(-speed * math.sin(rad))
+              vs.append(-speed * math.cos(rad))
+          plt.plot(us, vs, marker="o", label=label)
+
+
+      hodograph(oklahoma, "Central Oklahoma")
+      hodograph(home_summer, "{{station}} summer day")
+      plt.axhline(0, color="gray")
+      plt.axvline(0, color="gray")
+      plt.axis("equal")
+      plt.legend()
+      plt.title("Two days, two hodographs")
+      plt.show()

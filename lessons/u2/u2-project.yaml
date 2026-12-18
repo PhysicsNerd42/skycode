@@ -1,0 +1,236 @@
+kind: project
+title: "{{station}} Morning Briefing"
+summary: "Putting it together: variables, math, f-strings, and functions in one real program."
+minutes: 20
+cards:
+  - id: c1
+    type: hook
+    emoji: 🛰️
+    title: "Mission: the 6 AM briefing"
+    body: |
+      It's a frigid winter morning. The automated sensors at {{station}} just sent their observation,
+      but like most real instruments they report in **metric units** and **Zulu time**.
+
+      The morning TV meteorologist needs a briefing in °F, mph, hPa, and local time, and they need
+      it in five minutes. Your job: write the program that turns raw sensor numbers into a
+      briefing people can actually use.
+
+      There's no step-by-step walkthrough this time. You get a **mission brief**, a list of
+      **objectives**, and an editor with comments that outline each section. How you write the
+      code is up to you. If the objectives pass, you've done it.
+
+      🧰 You'll use everything from the first three units: variables, math operators, `round()`,
+      `%`, f-strings, `def` and `return`, default values, and `**`.
+
+  - id: c2
+    type: project
+    title: Build the briefing
+    body: |
+      Fill in each section of the program. The comments tell you what each part needs to do.
+
+      | Conversion | Formula |
+      |---|---|
+      | °C → °F | `°C × 9/5 + 32` |
+      | m/s → mph | `m/s × 2.23694` |
+      | inHg → hPa | `inHg × 33.8639` |
+      | Wind chill (°F, mph) | `35.74 + 0.6215·T − 35.75·V^0.16 + 0.4275·T·V^0.16` |
+      | Zulu → local | `(zulu_hour + offset) % 24` ({{tz_abbr}} offset is −{{utc_offset}}) |
+
+      Press **▶ Run** as often as you like while you work. Press **✓ Check** to test the
+      objectives. You don't have to finish them all at once.
+    starter: |
+      # ============================================
+      #  {{station}} MORNING BRIEFING
+      # ============================================
+
+      # ---- 1. The raw observation (already filled in) ----
+      station = "{{station}}"
+      obs_hour_z = 11         # hour of the observation in Zulu (UTC) time
+      temp_c = -6.0           # air temperature in °C
+      wind_ms = 7.5           # wind speed in m/s
+      pressure_inhg = 30.12   # altimeter setting in inHg
+
+
+      # ---- 2. Conversion functions ----
+      # c_to_f(temp_c)      -> returns the temperature in °F
+      # ms_to_mph(speed)    -> returns the speed in mph
+      # inhg_to_hpa(inhg)   -> returns the pressure in hPa
+
+
+
+      # ---- 3. Weather math ----
+      # wind_chill(temp_f, wind_mph)    -> returns the NWS wind chill in °F
+      # local_hour(zulu_hour, offset=-{{utc_offset}}) -> returns the local hour (0-23).
+      #     Give offset a default of -{{utc_offset}} ({{tz_abbr}}). Use % 24 to wrap around midnight.
+
+
+
+      # ---- 4. Use your functions ----
+      # Make these variables from the raw observation:
+      #   temp_f, wind_mph, pressure_hpa, feels_like, hour
+
+
+
+      # ---- 5. Print the briefing ----
+      # Use f-strings. Round temperatures, wind, and pressure to whole numbers.
+      # Your briefing should look something like:
+      #
+      #   {{station}} briefing for {{local:11}}:00 local
+      #   Temperature: 21°F (feels like 7°F)
+      #   Wind: 17 mph
+      #   Pressure: 1020 hPa
+
+    tests:
+      - name: c_to_f converts Celsius to Fahrenheit
+        check: |
+          assert approx(c_to_f(0), 32), f"c_to_f(0) should be 32, got {c_to_f(0)}"
+          assert approx(c_to_f(100), 212), f"c_to_f(100) should be 212, got {c_to_f(100)}"
+          assert approx(c_to_f(-40), -40), "c_to_f(-40) should be -40 (the one temperature where the scales agree!)"
+      - name: ms_to_mph and inhg_to_hpa convert correctly
+        check: |
+          assert approx(ms_to_mph(10), 22.37), f"ms_to_mph(10) should be about 22.37, got {ms_to_mph(10)}"
+          assert approx(inhg_to_hpa(29.92), 1013.2, 0.1), f"inhg_to_hpa(29.92) should be about 1013.2, got {inhg_to_hpa(29.92)}"
+      - name: wind_chill uses the NWS formula
+        check: |
+          wc = wind_chill(20, 15)
+          assert wc is not None, "wind_chill returned None. Did you forget return?"
+          assert approx(wc, 6.22, 0.1), f"wind_chill(20, 15) should be about 6.2, got {wc}"
+          assert approx(wind_chill(0, 30), -26.0, 0.2), "Check your formula with wind_chill(0, 30). It should be about -26."
+      - name: local_hour wraps around midnight and has a default offset
+        check: |
+          assert local_hour(11) == {{local:11}}, f"local_hour(11) should be {{local:11}}, got {local_hour(11)}"
+          assert local_hour(2) == {{local:2}}, f"local_hour(2) should be {{local:2}} ({{clock:2}} the day before), got {local_hour(2)}. Did you use % 24?"
+          assert local_hour(2, -4) == 22, "local_hour(2, -4) should be 22. The offset parameter should be used when it's given."
+      - name: The variables hold the converted observation
+        check: |
+          assert approx(temp_f, 21.2, 0.1), f"temp_f should be about 21.2, got {temp_f}"
+          assert approx(wind_mph, 16.78, 0.1), f"wind_mph should be about 16.8, got {wind_mph}"
+          assert approx(pressure_hpa, 1020.0, 0.2), f"pressure_hpa should be about 1020, got {pressure_hpa}"
+          assert approx(feels_like, 7.0, 0.3), f"feels_like should be about 7, got {feels_like}"
+          assert hour == {{local:11}}, f"hour should be {{local:11}}, got {hour}"
+      - name: The briefing prints temperature, feels-like, wind, pressure, and time
+        check: |
+          import re
+          nums = set(re.findall(r"-?\d+", output))
+          assert "{{station}}" in output, "Mention the station ({{station}}) in your briefing."
+          for value, what in [("21", "temperature"), ("7", "feels-like temperature"), ("17", "wind speed"), ("1020", "pressure"), ("{{local:11}}", "local hour")]:
+              assert value in nums, f"I couldn't find the {what} ({value}) as a whole number in your printout."
+    hints:
+      - |
+        Work one section at a time and **Run** after each. Start with section 2: each conversion is a
+        two-line function, like `c_to_f` from the Functions unit.
+      - |
+        Section 4 is just calling your functions, e.g. `temp_f = c_to_f(temp_c)` and
+        `feels_like = wind_chill(temp_f, wind_mph)`. In section 5, `round(feels_like)` gives a whole number
+        you can put in an f-string.
+      - |
+        ```python
+        def wind_chill(temp_f, wind_mph):
+            v = wind_mph ** 0.16
+            return 35.74 + 0.6215 * temp_f - 35.75 * v + 0.4275 * temp_f * v
+
+        def local_hour(zulu_hour, offset=-{{utc_offset}}):
+            return (zulu_hour + offset) % 24
+
+        print(f"{station} briefing for {hour}:00 local")
+        print(f"Temperature: {round(temp_f)}°F (feels like {round(feels_like)}°F)")
+        ```
+    solution: |
+      # ============================================
+      #  {{station}} MORNING BRIEFING
+      # ============================================
+
+      # ---- 1. The raw observation (already filled in) ----
+      station = "{{station}}"
+      obs_hour_z = 11         # hour of the observation in Zulu (UTC) time
+      temp_c = -6.0           # air temperature in °C
+      wind_ms = 7.5           # wind speed in m/s
+      pressure_inhg = 30.12   # altimeter setting in inHg
+
+
+      # ---- 2. Conversion functions ----
+      def c_to_f(temp_c):
+          return temp_c * 9 / 5 + 32
+
+      def ms_to_mph(speed):
+          return speed * 2.23694
+
+      def inhg_to_hpa(inhg):
+          return inhg * 33.8639
+
+
+      # ---- 3. Weather math ----
+      def wind_chill(temp_f, wind_mph):
+          v = wind_mph ** 0.16
+          return 35.74 + 0.6215 * temp_f - 35.75 * v + 0.4275 * temp_f * v
+
+      def local_hour(zulu_hour, offset=-{{utc_offset}}):
+          return (zulu_hour + offset) % 24
+
+
+      # ---- 4. Use your functions ----
+      temp_f = c_to_f(temp_c)
+      wind_mph = ms_to_mph(wind_ms)
+      pressure_hpa = inhg_to_hpa(pressure_inhg)
+      feels_like = wind_chill(temp_f, wind_mph)
+      hour = local_hour(obs_hour_z)
+
+
+      # ---- 5. Print the briefing ----
+      print(f"{station} briefing for {hour}:00 local")
+      print(f"Temperature: {round(temp_f)}°F (feels like {round(feels_like)}°F)")
+      print(f"Wind: {round(wind_mph)} mph")
+      print(f"Pressure: {round(pressure_hpa)} hPa")
+
+  - id: c3
+    type: challenge
+    title: "Stretch goal: add the dew point"
+    body: |
+      Forecasters always want the dew point. Add a `relative_humidity = 55` line, write
+      `dewpoint_c(temp_c, rh)` using the Magnus formula from the Dew Point lesson, and print one more
+      line with the dew point in **°F**, rounded to a whole number.
+
+      Magnus formula: γ = ln(RH/100) + 17.625·T / (243.04 + T), then Td = 243.04·γ / (17.625 − γ)
+    starter: |
+      import math
+
+      temp_c = -6.0
+      relative_humidity = 55
+
+      # write dewpoint_c(temp_c, rh) here
+
+
+      # print the dew point in °F, rounded
+
+    tests:
+      - name: dewpoint_c(20, 50) ≈ 9.3
+        check: |
+          assert approx(dewpoint_c(20, 50), 9.26, 0.1), f"dewpoint_c(20, 50) should be about 9.3, got {dewpoint_c(20, 50)}"
+      - name: Prints the dew point for -6°C at 55% (about 8°F)
+        check: |
+          import re
+          assert "8" in re.findall(r"-?\d+", output), "For -6°C at 55% humidity, the dew point is about -13.6°C, which rounds to 8°F."
+    hints:
+      - Use `math.log()` for ln. Then convert the result to °F with `× 9/5 + 32`.
+      - |
+        `gamma = math.log(rh / 100) + 17.625 * temp_c / (243.04 + temp_c)`
+      - |
+        ```python
+        def dewpoint_c(temp_c, rh):
+            gamma = math.log(rh / 100) + 17.625 * temp_c / (243.04 + temp_c)
+            return 243.04 * gamma / (17.625 - gamma)
+
+        print(f"Dew point: {round(dewpoint_c(temp_c, relative_humidity) * 9 / 5 + 32)}°F")
+        ```
+    solution: |
+      import math
+
+      temp_c = -6.0
+      relative_humidity = 55
+
+      def dewpoint_c(temp_c, rh):
+          gamma = math.log(rh / 100) + 17.625 * temp_c / (243.04 + temp_c)
+          return 243.04 * gamma / (17.625 - gamma)
+
+      dp_f = dewpoint_c(temp_c, relative_humidity) * 9 / 5 + 32
+      print(f"Dew point: {round(dp_f)}°F")

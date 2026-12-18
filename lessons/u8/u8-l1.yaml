@@ -1,0 +1,204 @@
+title: Your First Graph
+summary: Draw a temperature curve with matplotlib, the plotting library meteorologists use every day.
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: 📈
+    title: A picture is worth 24 numbers
+    body: |
+      Here are 24 hourly temperatures:
+      `38, 37, 37, 36, 36, 37, 39, 42, 45, 48, 51, 53, 55, 56, 54, 50, 46, 43, 41, 40, 39, 38, 37, 36`
+
+      Can you see the pattern? Maybe, if you squint. On a **graph** you'd see it instantly: a cold
+      morning, a warm afternoon peak, and a drop in the evening.
+
+      Nearly every chart you've seen from the NWS, SPC, or NHC was made with Python's **matplotlib**
+      library. Now you'll use it too.
+
+  - id: c2
+    type: concept
+    title: plot, then show
+    body: |
+      `import matplotlib.pyplot as plt` loads the plotting tools under the short name `plt`
+      (everyone uses that name). Then:
+
+      - `plt.plot(x_values, y_values)` draws a line
+      - `plt.show()` displays it
+
+      The x and y lists must be the **same length**.
+    code: |
+      import matplotlib.pyplot as plt
+
+      hours = [0, 3, 6, 9, 12, 15, 18, 21]
+      temps = [38, 36, 37, 48, 55, 50, 41, 38]
+
+      plt.plot(hours, temps)
+      plt.show()
+
+  - id: c3
+    type: concept
+    title: Titles and labels
+    body: |
+      A graph without labels is just a squiggle. Always add a **title** and **axis labels** with units.
+    code: |
+      import matplotlib.pyplot as plt
+
+      hours = [0, 3, 6, 9, 12, 15, 18, 21]
+      temps = [38, 36, 37, 48, 55, 50, 41, 38]
+
+      plt.plot(hours, temps)
+      plt.title("{{station}} Temperature")
+      plt.xlabel("Hour (local time)")
+      plt.ylabel("Temperature (°F)")
+      plt.show()
+
+  - id: c4
+    type: predict
+    title: Mismatched lists
+    body: What happens?
+    code: |
+      import matplotlib.pyplot as plt
+      plt.plot([0, 1, 2, 3], [40, 45, 50])
+      plt.show()
+    choices:
+      - "It plots 3 points"
+      - "It plots 4 points, with the last at 0"
+      - "A ValueError"
+      - "An empty graph"
+    answer: 2
+    explain: |
+      Matplotlib pairs each x with a y. With 4 x's and 3 y's, there's nothing to pair with the last x,
+      so it raises a **ValueError**: "x and y must have same first dimension".
+
+  - id: c5
+    type: concept
+    title: range() for the x-axis
+    body: |
+      For hourly data, `range(len(temps))` makes the x values 0, 1, 2, … for you.
+    code: |
+      import matplotlib.pyplot as plt
+
+      temps = [38, 37, 37, 36, 36, 37, 39, 42, 45, 48, 51, 53,
+               55, 56, 54, 50, 46, 43, 41, 40, 39, 38, 37, 36]
+
+      plt.plot(range(len(temps)), temps)
+      plt.title("24 hours at {{station}}")
+      plt.show()
+
+  - id: c6
+    type: write
+    title: Plot the pressure drop
+    body: |
+      Plot the 24 hourly pressure readings from the storm-passage project.
+
+      - x: the hours 0–23
+      - y: the pressures
+      - Add a title, an x-axis label, and a y-axis label that includes the units (**hPa**)
+    starter: |
+      import matplotlib.pyplot as plt
+
+      pressure = [1013.0, 1012.8, 1012.5, 1012.1, 1011.6, 1011.0,
+                  1010.2, 1009.3, 1008.1, 1006.8, 1005.1, 1003.0,
+                  1001.2, 999.9, 998.9, 998.6, 999.8, 1001.5,
+                  1003.1, 1004.4, 1005.5, 1006.3, 1007.0, 1007.6]
+
+      # 1. plot the hours (0-23) on x and the pressures on y
+      # 2. add a title, an x-axis label, and a y-axis label with the units (hPa)
+      # 3. show the plot
+
+    tests:
+      - name: Made a line plot of the pressures
+        check: |
+          assert plots, "I don't see a graph. Use plt.plot(...) and plt.show()."
+          lines_ = plots[-1]["axes"][0]["lines"]
+          assert lines_, "Draw the data with plt.plot."
+          assert [round(y, 1) for y in lines_[0]["y"]] == pressure, "The line's y values should be the pressure list."
+          assert lines_[0]["x"] == list(range(24)), "The x values should be the hours 0 to 23."
+      - name: Has a title
+        check: |
+          assert plots and plots[-1]["axes"][0]["title"], "Add a title with plt.title(...)."
+      - name: Axis labels, with hPa on the y-axis
+        check: |
+          ax = plots[-1]["axes"][0]
+          assert ax["xlabel"], "Label the x-axis with plt.xlabel(...)."
+          assert "hPa" in ax["ylabel"], "Label the y-axis with the units, e.g. plt.ylabel('Pressure (hPa)')."
+    hints:
+      - '`plt.plot(range(len(pressure)), pressure)` or `plt.plot(range(24), pressure)`'
+      - Then `plt.title(...)`, `plt.xlabel(...)`, `plt.ylabel(...)`, and finally `plt.show()`.
+      - |
+        ```python
+        plt.plot(range(len(pressure)), pressure)
+        plt.title("Storm passage at {{station}}")
+        plt.xlabel("Hour")
+        plt.ylabel("Pressure (hPa)")
+        plt.show()
+        ```
+    solution: |
+      import matplotlib.pyplot as plt
+
+      pressure = [1013.0, 1012.8, 1012.5, 1012.1, 1011.6, 1011.0,
+                  1010.2, 1009.3, 1008.1, 1006.8, 1005.1, 1003.0,
+                  1001.2, 999.9, 998.9, 998.6, 999.8, 1001.5,
+                  1003.1, 1004.4, 1005.5, 1006.3, 1007.0, 1007.6]
+
+      plt.plot(range(len(pressure)), pressure)
+      plt.title("Storm passage at {{station}}")
+      plt.xlabel("Hour")
+      plt.ylabel("Pressure (hPa)")
+      plt.show()
+
+  - id: c7
+    type: challenge
+    title: "Bonus: plot a calculation"
+    body: |
+      Graphs are great for seeing what a **formula** does. Plot the NWS **wind chill** for a
+      temperature of 20°F at wind speeds from **5 to 60 mph** (every whole number).
+
+      Build the two lists with a loop, then plot them with a title and labels.
+
+      **WC = 35.74 + 0.6215·T − 35.75·V^0.16 + 0.4275·T·V^0.16**
+
+      (T is 20 here, and V is each wind speed.)
+    starter: |
+      import matplotlib.pyplot as plt
+
+      # 1. make a list of wind speeds from 5 to 60
+      # 2. loop over the speeds and build a list of wind chills (T = 20)
+      # 3. plot the wind chills against the speeds, with a title and axis labels, then show it
+
+    tests:
+      - name: Plotted wind chill for 5–60 mph
+        check: |
+          assert plots and plots[-1]["axes"][0]["lines"], "Draw a line with plt.plot."
+          ln = plots[-1]["axes"][0]["lines"][0]
+          assert ln["x"][0] == 5 and ln["x"][-1] == 60 and len(ln["x"]) == 56, "x should be the wind speeds 5, 6, ..., 60."
+          assert approx(ln["y"][10], 6.22, 0.05), "At 15 mph and 20°F, the wind chill should be about 6.2."
+      - name: Title and labels
+        check: |
+          ax = plots[-1]["axes"][0]
+          assert ax["title"] and ax["xlabel"] and ax["ylabel"], "Add a title and both axis labels."
+    hints:
+      - '`speeds = list(range(5, 61))` gives 5 through 60.'
+      - Loop over the speeds and `append` each wind chill to a `chills` list.
+      - |
+        ```python
+        speeds = list(range(5, 61))
+        chills = []
+        for v in speeds:
+            chills.append(35.74 + 0.6215 * 20 - 35.75 * v ** 0.16 + 0.4275 * 20 * v ** 0.16)
+        plt.plot(speeds, chills)
+        ```
+    solution: |
+      import matplotlib.pyplot as plt
+
+      speeds = list(range(5, 61))
+      chills = []
+      for v in speeds:
+          chills.append(35.74 + 0.6215 * 20 - 35.75 * v ** 0.16 + 0.4275 * 20 * v ** 0.16)
+
+      plt.plot(speeds, chills)
+      plt.title("Wind chill at 20°F")
+      plt.xlabel("Wind speed (mph)")
+      plt.ylabel("Feels like (°F)")
+      plt.show()

@@ -1,0 +1,205 @@
+title: True or False?
+summary: Comparisons and booleans, the yes/no questions behind every weather warning.
+minutes: 6
+cards:
+  - id: c1
+    type: hook
+    emoji: ⚖️
+    title: Every warning starts with a yes/no question
+    body: |
+      Is the gust **58 mph or more**? Is the hail **1 inch or bigger**? Is the temperature **at or
+      below freezing**?
+
+      NWS forecasters answer questions like these all day, and the answers decide whether a warning
+      goes out. Before Python can make decisions, it needs a way to ask yes/no questions.
+
+  - id: c2
+    type: concept
+    title: Comparison operators
+    body: |
+      A **comparison** asks a question, and Python answers with `True` or `False`. These two
+      values are called **booleans**.
+
+      | Operator | Means |
+      |---|---|
+      | `<` `>` | less than, greater than |
+      | `<=` `>=` | less than or equal, greater than or equal |
+      | `==` | equal to (two equals signs!) |
+      | `!=` | not equal to |
+    code: |
+      temp_f = 28
+      print(temp_f <= 32)
+      print(temp_f > 50)
+      print(temp_f == 28)
+      print(temp_f != 28)
+
+  - id: c3
+    type: predict
+    title: Severe or not?
+    body: |
+      A thunderstorm wind gust is **severe** at 58 mph or more. What does this print?
+    code: |
+      gust_mph = 58
+      print(gust_mph > 58)
+      print(gust_mph >= 58)
+    choices:
+      - "True, then True"
+      - "False, then True"
+      - "False, then False"
+      - "58, then 58"
+    answer: 1
+    explain: |
+      `58 > 58` is False, because 58 isn't *greater* than itself. `58 >= 58` is True. Picking
+      `>` when you meant `>=` is a classic bug, and in weather it means missing a storm that's
+      exactly at the threshold.
+
+  - id: c4
+    type: predict
+    title: One equals or two?
+    body: Which line **checks** whether the station is {{station}} (instead of changing it)?
+    code: |
+      station = "{{station}}"
+    choices:
+      - 'station = "{{station}}"'
+      - 'station == "{{station}}"'
+      - 'station := "{{station}}"'
+      - 'station === "{{station}}"'
+    answer: 1
+    explain: |
+      One `=` **stores** a value (assignment). Two `==` **compares** values and gives True or False.
+      (`===` exists in JavaScript, but not in Python.)
+
+  - id: c5
+    type: concept
+    title: Booleans are values too
+    body: |
+      You can store a True/False answer in a variable, and a function can **return** one. Names
+      that start with `is_` make it obvious the value is a yes/no answer.
+    code: |
+      temp_f = 31
+      dewpoint_f = 29
+
+      is_freezing = temp_f <= 32
+      fog_possible = temp_f - dewpoint_f <= 3
+
+      print("Freezing?", is_freezing)
+      print("Fog possible?", fog_possible)
+
+  - id: c6
+    type: fix
+    title: Backwards operator
+    body: |
+      This should print `True` because 25°F is at or below freezing, but it crashes.
+      Python's operators always put the `=` **second**.
+    starter: |
+      temp_f = 25
+      is_freezing = temp_f =< 32
+      print(is_freezing)
+    tests:
+      - name: Prints True
+        check: |
+          assert "True" in output, "It should print True."
+      - name: is_freezing is the boolean True
+        check: |
+          assert is_freezing is True, "is_freezing should be True (no quotes)."
+    hints:
+      - Read the error. It points at the comparison.
+      - Python writes "less than or equal" as `<=`, never `=<`.
+      - '`is_freezing = temp_f <= 32`'
+    solution: |
+      temp_f = 25
+      is_freezing = temp_f <= 32
+      print(is_freezing)
+
+  - id: c7
+    type: write
+    title: Yes/no functions
+    body: |
+      Write two functions that each **return** a boolean:
+
+      - `is_freezing(temp_f)` returns True when the temperature is 32°F or lower
+      - `is_severe_gust(gust_mph)` returns True when the gust is 58 mph or more
+
+      You don't need `if` for this. A comparison already gives True or False, so you can return it
+      directly.
+    starter: |
+      def is_freezing(temp_f):
+          # return a comparison: is temp_f 32 or lower?
+
+
+      def is_severe_gust(gust_mph):
+          # return a comparison: is gust_mph 58 or more?
+
+
+      print(is_freezing(28))
+      print(is_severe_gust(45))
+
+    tests:
+      - name: is_freezing works at, above, and below 32
+        check: |
+          assert is_freezing(28) is True, "is_freezing(28) should be True."
+          assert is_freezing(32) is True, "is_freezing(32) should be True (32 is freezing)."
+          assert is_freezing(33) is False, "is_freezing(33) should be False."
+      - name: is_severe_gust uses the 58 mph threshold
+        check: |
+          assert is_severe_gust(58) is True, "is_severe_gust(58) should be True."
+          assert is_severe_gust(57) is False, "is_severe_gust(57) should be False."
+          assert is_severe_gust(70) is True, "is_severe_gust(70) should be True."
+      - name: Returns booleans, not text
+        check: |
+          assert isinstance(is_freezing(10), bool), 'Return the comparison itself (True/False), not text like "True".'
+    hints:
+      - Inside each function, write `return` followed by a comparison.
+      - '`return temp_f <= 32`'
+      - |
+        ```python
+        def is_severe_gust(gust_mph):
+            return gust_mph >= 58
+        ```
+    solution: |
+      def is_freezing(temp_f):
+          return temp_f <= 32
+
+
+      def is_severe_gust(gust_mph):
+          return gust_mph >= 58
+
+
+      print(is_freezing(28))
+      print(is_severe_gust(45))
+
+  - id: c8
+    type: challenge
+    title: "Bonus: fog alert"
+    body: |
+      Fog often forms when the **dew point spread** (temperature minus dew point) is 3°F or less
+      **and** the wind is light. For now, just check the spread.
+
+      Write `fog_possible(temp_f, dewpoint_f)` that returns True when the spread is 3 or less.
+      Then print the answer for a cool, damp morning: 47°F with a dew point of 45°F.
+    starter: |
+      # define fog_possible(temp_f, dewpoint_f) here
+      #   1. work out the spread (temperature minus dew point)
+      #   2. return whether the spread is 3 or less
+
+
+      # print the answer for 47°F / 45°F
+
+    tests:
+      - name: fog_possible works
+        check: |
+          assert fog_possible(47, 45) is True, "47 - 45 = 2, so fog is possible."
+          assert fog_possible(60, 40) is False, "60 - 40 = 20, way too dry for fog."
+          assert fog_possible(50, 47) is True, "A spread of exactly 3 counts."
+      - name: Printed True for 47 / 45
+        check: |
+          assert "True" in output, "Print fog_possible(47, 45)."
+    hints:
+      - The spread is `temp_f - dewpoint_f`.
+      - '`return temp_f - dewpoint_f <= 3`'
+      - Then `print(fog_possible(47, 45))`.
+    solution: |
+      def fog_possible(temp_f, dewpoint_f):
+          return temp_f - dewpoint_f <= 3
+
+      print(fog_possible(47, 45))

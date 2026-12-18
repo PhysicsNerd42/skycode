@@ -1,0 +1,266 @@
+title: "Wind Shear: The Tornado Ingredient"
+summary: Measure how the wind changes with height, and why supercells need it.
+minutes: 9
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌪️
+    title: Why some storms spin
+    body: |
+      Most thunderstorms rain themselves out in an hour. **Supercells** can last for hours, and
+      they produce most strong tornadoes. What makes them different?
+
+      **Wind shear**: the wind changing speed and direction as you go up. Strong shear tilts the
+      storm so its rain doesn't choke off its updraft, and it can make the updraft **rotate**.
+
+      Forecasters at the Storm Prediction Center look at two layers:
+
+      | Layer | Measure | Rule of thumb |
+      |---|---|---|
+      | 0–6 km | "deep-layer" bulk shear | **40+ kt** favors supercells |
+      | 0–1 km | low-level shear | **20+ kt** boosts tornado potential |
+
+  - id: c2
+    type: concept
+    title: Bulk shear is a vector difference
+    body: |
+      Bulk shear is the **difference** between the wind vectors at two heights. Subtract the
+      components, then find the length with `math.hypot`.
+
+      You can't just subtract the speeds. A 30 kt south wind under a 30 kt west wind has the same
+      speed at both levels but a lot of shear!
+    code: |
+      import math
+
+      def wind_components(direction, speed):
+          rad = math.radians(direction)
+          return -speed * math.sin(rad), -speed * math.cos(rad)
+
+      u_low, v_low = wind_components(180, 30)    # surface: from the south
+      u_high, v_high = wind_components(270, 30)  # aloft: from the west
+
+      shear = math.hypot(u_high - u_low, v_high - v_low)
+      print("Speed difference:", 30 - 30, "kt")
+      print("Bulk shear:", round(shear, 1), "kt")
+
+  - id: c3
+    type: concept
+    title: A sounding as a list of tuples
+    body: |
+      A weather balloon gives you the wind at many heights. A list of tuples is a natural way to store
+      that: one `(height_km, direction, speed_kt)` tuple per level. Unpack all three in the `for` line.
+    code: |
+      sounding = [
+          (0, 160, 15),
+          (1, 200, 35),
+          (3, 230, 45),
+          (6, 250, 60),
+      ]
+
+      for height, direction, speed in sounding:
+          print(f"{height} km: from {direction}° at {speed} kt")
+
+  - id: c4
+    type: predict
+    title: Veering winds
+    body: |
+      In that sounding, the wind turns from 160° to 250° as you go up. Which way is it turning?
+    choices:
+      - "Clockwise (veering)"
+      - "Counterclockwise (backing)"
+      - "It isn't turning"
+    answer: 0
+    explain: |
+      Increasing compass degrees means turning **clockwise**, which meteorologists call **veering**.
+      Winds that veer with height (southeast near the ground, west aloft) are a classic sign of
+      warm air moving in, and they're common on tornado days. Plotted as a hodograph, they curve
+      clockwise.
+
+  - id: c5
+    type: write
+    title: bulk_shear
+    body: |
+      Write `bulk_shear(low, high)`, where `low` and `high` are `(direction, speed)` tuples. Return
+      the bulk shear in knots, rounded to 1 decimal.
+
+      Then use the sounding to print the **0–6 km** shear (surface to the 6 km level).
+    starter: |
+      import math
+
+      sounding = [
+          (0, 160, 15),
+          (1, 200, 35),
+          (3, 230, 45),
+          (6, 250, 60),
+      ]
+
+
+      def wind_components(direction, speed):
+          rad = math.radians(direction)
+          return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+      def bulk_shear(low, high):
+          # 1. turn low and high into u and v components (each is a (direction, speed) tuple)
+          # 2. the shear is the length of the difference: u2 - u1 and v2 - v1
+          # 3. return it rounded to 1 decimal
+
+
+      # pick the surface level and the 6 km level from the sounding,
+      # pass each one to bulk_shear as (direction, speed), and print the result
+
+    tests:
+      - name: South under west
+        check: |
+          r = bulk_shear((180, 30), (270, 30))
+          assert approx(r, 42.4, 0.05), f"bulk_shear((180, 30), (270, 30)) should be 42.4, got {r}"
+      - name: Same direction, different speed
+        check: |
+          assert approx(bulk_shear((270, 10), (270, 50)), 40.0, 0.05), "Same direction: the shear is just the speed difference (40)."
+      - name: 0–6 km shear of the sounding
+        check: |
+          assert "61.8" in output, "Print the shear from the 0 km level (160°, 15 kt) to the 6 km level (250°, 60 kt). It's 61.8 kt."
+    hints:
+      - Unpack each tuple into `wind_components`, e.g. `u1, v1 = wind_components(low[0], low[1])`.
+      - '`round(math.hypot(u2 - u1, v2 - v1), 1)`'
+      - |
+        ```python
+        def bulk_shear(low, high):
+            u1, v1 = wind_components(low[0], low[1])
+            u2, v2 = wind_components(high[0], high[1])
+            return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+        surface = sounding[0]
+        top = sounding[-1]
+        print(bulk_shear((surface[1], surface[2]), (top[1], top[2])))
+        ```
+    solution: |
+      import math
+
+      sounding = [
+          (0, 160, 15),
+          (1, 200, 35),
+          (3, 230, 45),
+          (6, 250, 60),
+      ]
+
+
+      def wind_components(direction, speed):
+          rad = math.radians(direction)
+          return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+      def bulk_shear(low, high):
+          u1, v1 = wind_components(low[0], low[1])
+          u2, v2 = wind_components(high[0], high[1])
+          return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+
+      surface = sounding[0]
+      top = sounding[-1]
+      print(bulk_shear((surface[1], surface[2]), (top[1], top[2])))
+
+  - id: c6
+    type: challenge
+    title: "Bonus: shear for any layer"
+    body: |
+      Write `layer_shear(sounding, bottom_km, top_km)` that **finds** the levels with those heights in
+      the sounding and returns the bulk shear between them (rounded to 1 decimal). If either height
+      isn't in the sounding, return `None`.
+
+      Then print the 0–1 km shear. `wind_components` and `bulk_shear` are already in the code
+      below, ready to call.
+    starter: |
+      import math
+
+      sounding = [
+          (0, 160, 15),
+          (1, 200, 35),
+          (3, 230, 45),
+          (6, 250, 60),
+      ]
+
+      # wind_components and bulk_shear, ready to use
+      def wind_components(direction, speed):
+          rad = math.radians(direction)
+          return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+      def bulk_shear(low, high):
+          u1, v1 = wind_components(low[0], low[1])
+          u2, v2 = wind_components(high[0], high[1])
+          return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+
+      def layer_shear(sounding, bottom_km, top_km):
+          # 1. start low and high as None
+          # 2. loop over the sounding: when a height matches, save its (direction, speed)
+          # 3. if either one wasn't found, return None. Otherwise return the bulk shear.
+
+
+      # print the 0-1 km shear
+
+    tests:
+      - name: 0–1 km and 0–6 km
+        check: |
+          assert approx(layer_shear(sounding, 0, 1), 25.4, 0.05), f"0–1 km should be 25.4, got {layer_shear(sounding, 0, 1)}"
+          assert approx(layer_shear(sounding, 0, 6), 61.8, 0.05), f"0–6 km should be 61.8, got {layer_shear(sounding, 0, 6)}"
+      - name: Missing level → None
+        check: |
+          assert layer_shear(sounding, 0, 2) is None, "There's no 2 km level, so return None."
+      - name: Printed the 0–1 km shear
+        check: |
+          assert "25.4" in output, "Print layer_shear(sounding, 0, 1)."
+    hints:
+      - Loop `for height, direction, speed in sounding:` and save `(direction, speed)` when the height matches.
+      - Start with `low = None` and `high = None`. After the loop, if either is still `None`, return `None`.
+      - |
+        ```python
+        def layer_shear(sounding, bottom_km, top_km):
+            low = None
+            high = None
+            for height, direction, speed in sounding:
+                if height == bottom_km:
+                    low = (direction, speed)
+                if height == top_km:
+                    high = (direction, speed)
+            if low is None or high is None:
+                return None
+            return bulk_shear(low, high)
+        ```
+    solution: |
+      import math
+
+      sounding = [
+          (0, 160, 15),
+          (1, 200, 35),
+          (3, 230, 45),
+          (6, 250, 60),
+      ]
+
+
+      def wind_components(direction, speed):
+          rad = math.radians(direction)
+          return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+      def bulk_shear(low, high):
+          u1, v1 = wind_components(low[0], low[1])
+          u2, v2 = wind_components(high[0], high[1])
+          return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+
+      def layer_shear(sounding, bottom_km, top_km):
+          low = None
+          high = None
+          for height, direction, speed in sounding:
+              if height == bottom_km:
+                  low = (direction, speed)
+              if height == top_km:
+                  high = (direction, speed)
+          if low is None or high is None:
+              return None
+          return bulk_shear(low, high)
+
+
+      print(layer_shear(sounding, 0, 1))

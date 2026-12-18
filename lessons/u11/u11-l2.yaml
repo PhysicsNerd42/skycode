@@ -1,0 +1,194 @@
+title: pip, Virtual Environments & requirements.txt
+summary: Install libraries like pandas and matplotlib yourself, the way professionals do.
+minutes: 9
+cards:
+  - id: c1
+    type: hook
+    emoji: 📦
+    title: "ModuleNotFoundError: No module named 'pandas'"
+    body: |
+      Python itself comes with `math`, `json`, `sys`, and a few hundred other modules: the
+      **standard library**. But `requests`, `pandas`, and `matplotlib` aren't part of Python. They're
+      free libraries written by other people and shared on **PyPI** (the Python Package Index), which
+      has over 500,000 of them.
+
+      SkyCode had them installed for you. On your own computer, the first time you run your capstone
+      you'll see the error above. The fix is a tool called **pip**.
+
+  - id: c2
+    type: concept
+    title: pip install
+    body: |
+      In the terminal (not inside Python!):
+
+      ```
+      python -m pip install requests
+      ```
+
+      That downloads `requests` from PyPI and installs it. `python -m pip` means "run pip using
+      **this** Python", which avoids mix-ups when a computer has more than one Python installed.
+      (Mac: `python3 -m pip`.) Plain `pip install requests` usually works too.
+
+      | Command | Does |
+      |---|---|
+      | `pip install pandas matplotlib` | install several at once |
+      | `pip list` | show what's installed |
+      | `pip install --upgrade requests` | update to the newest version |
+      | `pip uninstall requests` | remove it |
+
+  - id: c3
+    type: concept
+    title: Virtual environments
+    body: |
+      Professionals give **each project its own private set of libraries**, called a **virtual
+      environment** (or "venv"). That way, upgrading pandas for one project can't break another.
+
+      ```
+      cd storm_desk
+      python -m venv .venv                # create it (once): makes a .venv folder
+      .venv\Scripts\activate              # Windows: switch it on
+      source .venv/bin/activate           # Mac/Linux: switch it on
+      ```
+
+      When it's on, your terminal prompt starts with `(.venv)`. Now `pip install` puts libraries in
+      that folder, just for this project. Close the terminal and it's off again, so you activate it
+      each time you come back to the project.
+
+      🙂 VS Code notices `.venv` folders and offers to use them. Say yes!
+
+  - id: c4
+    type: concept
+    title: requirements.txt
+    body: |
+      Instead of remembering which libraries a project needs, list them in a file called
+      `requirements.txt`, one per line:
+
+      ```
+      requests
+      pandas
+      matplotlib
+      ```
+
+      Then anyone (including future you, on a new laptop) can install everything with one command:
+
+      ```
+      pip install -r requirements.txt
+      ```
+
+      Your capstone download includes this file. You can also pin versions, like `pandas>=2.0`, and add
+      `# comments`.
+
+  - id: c5
+    type: predict
+    title: Which error?
+    body: |
+      You run `python storm_desk.py` on a brand-new laptop and get
+      `ModuleNotFoundError: No module named 'requests'`. What's the fix?
+    choices:
+      - "Add import requests at the top of the file"
+      - "Run pip install -r requirements.txt (with your venv activated)"
+      - "Reinstall Python"
+      - "Rename the file"
+    answer: 1
+    explain: |
+      The `import` is already there. Python just can't find the library on this computer.
+      Installing the requirements fixes it.
+
+  - id: c6
+    type: predict
+    title: "In Python or in the terminal?"
+    body: Where do you type `pip install pandas`?
+    choices:
+      - "At the top of your .py file"
+      - "In the terminal"
+      - "In SkyCode's editor"
+      - "Inside main()"
+    answer: 1
+    explain: |
+      pip is a **terminal** command that installs libraries **before** your program runs. Your
+      program just `import`s them.
+
+  - id: c7
+    type: write
+    title: Read a requirements file
+    body: |
+      Tools like pip have to **read** `requirements.txt`. Write a small version:
+      `read_requirements(text)` takes the file's text and returns a **list of package names**:
+
+      - skip blank lines and lines starting with `#`
+      - drop anything after `#` on a line (a comment)
+      - drop version rules: `pandas>=2.0` → `pandas`, `requests==2.32.3` → `requests`
+      - strip spaces, and make names lowercase
+    starter: |
+      def read_requirements(text):
+          # start an empty list of names
+          # for each line of the text:
+          #   cut off any comment (everything after the first #)
+          #   strip the spaces, and skip the line if nothing is left
+          #   cut off the version rule (it starts at the first = < > ! or ~)
+          #   make the name lowercase and add it to the list
+          # return the list
+
+
+      sample = """
+      # {{station}} Storm Desk
+      requests==2.32.3
+      pandas>=2.0   # data tables
+      Matplotlib
+
+      """
+      print(read_requirements(sample))
+
+    tests:
+      - name: The sample file
+        check: |
+          r = read_requirements(sample)
+          assert r == ["requests", "pandas", "matplotlib"], f"Expected ['requests', 'pandas', 'matplotlib'], got {r}"
+      - name: Other version rules
+        check: |
+          r = read_requirements("metpy<=1.6\nnumpy~=1.26\nxarray!=2023.1\n")
+          assert r == ["metpy", "numpy", "xarray"], f"Got {r}"
+      - name: Only comments → empty list
+        check: |
+          assert read_requirements("# nothing\n\n   \n") == [], "A file with only comments and blank lines has no packages."
+    hints:
+      - '`text.splitlines()` gives a list of the lines. Loop over it, cut comments with `line.split("#")[0]`, then `.strip()` the spaces.'
+      - 'Version rules start with one of `=`, `<`, `>`, `!`, or `~`. Find the first of those characters and slice before it. A loop over the characters works.'
+      - |
+        ```python
+        def read_requirements(text):
+            names = []
+            for line in text.splitlines():
+                line = line.split("#")[0].strip()
+                if line != "":
+                    name = ""
+                    for ch in line:
+                        if ch in "=<>!~ ":
+                            break
+                        name = name + ch
+                    names.append(name.lower())
+            return names
+        ```
+    solution: |
+      def read_requirements(text):
+          names = []
+          for line in text.splitlines():
+              line = line.split("#")[0].strip()
+              if line != "":
+                  name = ""
+                  for ch in line:
+                      if ch in "=<>!~ ":
+                          break
+                      name = name + ch
+                  names.append(name.lower())
+          return names
+
+
+      sample = """
+      # {{station}} Storm Desk
+      requests==2.32.3
+      pandas>=2.0   # data tables
+      Matplotlib
+
+      """
+      print(read_requirements(sample))

@@ -1,0 +1,183 @@
+title: "Variables: Storing Observations"
+summary: Give your data names so you can use it again and again.
+minutes: 6
+cards:
+  - id: c1
+    type: hook
+    emoji: 🛩️
+    title: The hourly observation
+    body: |
+      Every hour, the automated station at {{station}} measures temperature, dew point, wind,
+      pressure, and visibility, and sends them out to the world.
+
+      A program working with that data has to **remember** each value. That's what a
+      **variable** is: a name that holds a value, like a labeled box.
+
+  - id: c2
+    type: concept
+    title: Making variables
+    body: |
+      Use `=` to store a value under a name. Then use the name anywhere you'd use the value.
+
+      In Python, `=` means **"store this value"**. It doesn't mean "equals" like in math class.
+
+      Naming rules:
+      - letters, numbers, and `_` only (no spaces or dashes)
+      - can't **start** with a number
+      - capitalization matters: `Temp` and `temp` are different variables
+      - Python style is `lowercase_with_underscores`
+    code: |
+      station = "{{station}}"
+      temp_f = 41
+      wind_kt = 15
+
+      print(station, "temperature:", temp_f)
+      print(station, "wind:", wind_kt, "kt")
+
+  - id: c3
+    type: predict
+    title: Updating a variable
+    body: What does this print?
+    code: |
+      temp_f = 41
+      temp_f = temp_f + 5
+      print(temp_f)
+    choices:
+      - "41"
+      - "46"
+      - "temp_f + 5"
+      - "An error, because temp_f can't equal temp_f + 5"
+    answer: 1
+    explain: |
+      In math, `x = x + 5` is impossible. In Python it makes perfect sense: Python works out
+      the **right side first** (41 + 5 = 46), then stores the result back into `temp_f`.
+
+  - id: c4
+    type: predict
+    title: Which name works?
+    body: Which of these is a **valid** variable name?
+    choices:
+      - "wind speed"
+      - "2nd_reading"
+      - "wind_speed"
+      - "wind-speed"
+    answer: 2
+    explain: |
+      `wind_speed` follows every rule. `wind speed` has a space, `2nd_reading` starts with a
+      number, and `wind-speed` looks like "wind minus speed" to Python.
+
+  - id: c5
+    type: fix
+    title: The missing pressure
+    body: This code should print the pressure, but Python says it doesn't know what `pressure` is. Fix it.
+    starter: |
+      Pressure = 1008
+      print(pressure)
+    tests:
+      - name: Prints 1008
+        check: |
+          assert "1008" in output, "Your code should print 1008."
+    hints:
+      - Compare the two lines very carefully, letter by letter.
+      - Python is case-sensitive. `Pressure` and `pressure` are two different names.
+      - Make both lines use the same name, preferably all lowercase `pressure`.
+    solution: |
+      pressure = 1008
+      print(pressure)
+
+  - id: c6
+    type: write
+    title: Record an observation
+    body: |
+      Create three variables:
+
+      - `station` holding the text `"{{station}}"`
+      - `temp_f` holding the number `38`
+      - `wind_kt` holding the number `12`
+
+      Then print all three on **one line** using a single `print()` with commas.
+    starter: |
+      # Create your variables here
+
+
+      # Print them on one line
+
+    tests:
+      - name: station is "{{station}}"
+        check: |
+          assert "station" in dir() or "station" in globals(), "Create a variable named station."
+          assert station == "{{station}}", f"station should be \"{{station}}\" (with quotes), but it's {station!r}."
+      - name: temp_f is 38
+        check: |
+          assert temp_f == 38, f"temp_f should be 38, but it's {temp_f!r}."
+      - name: wind_kt is 12
+        check: |
+          assert wind_kt == 12, f"wind_kt should be 12, but it's {wind_kt!r}."
+      - name: All three printed on one line
+        check: |
+          assert any("{{station}}" in l and "38" in l and "12" in l for l in lines), "Print all three values in one print()."
+    hints:
+      - "Each variable gets its own line: `name = value`. Text needs quotes, numbers don't."
+      - '`print(a, b, c)` prints three values on one line with spaces between them.'
+      - |
+        ```python
+        station = "{{station}}"
+        temp_f = ___
+        wind_kt = ___
+        print(station, temp_f, wind_kt)
+        ```
+    solution: |
+      station = "{{station}}"
+      temp_f = 38
+      wind_kt = 12
+      print(station, temp_f, wind_kt)
+
+  - id: c7
+    type: challenge
+    title: "Bonus: cold front passage"
+    body: |
+      A cold front passes {{station}}. At 2 PM it's **58°F**, and the temperature falls **4 degrees every
+      hour** for the next 3 hours.
+
+      Start with `temp_f = 58`. Then, **three times**, subtract 4 from `temp_f` and print it.
+      Your output should be `54`, `50`, `46`, each on its own line.
+
+      Don't type 54, 50, or 46 yourself. Let the variable change!
+    starter: |
+      temp_f = 58
+
+      # Hour 1: lower temp_f by 4, then print it
+
+      # Hour 2: lower it by 4 again, then print it
+
+      # Hour 3: one more time
+
+    tests:
+      - name: Prints 54, 50, 46 in order
+        check: |
+          nums = [l for l in lines if l in ("54", "50", "46")]
+          assert nums == ["54", "50", "46"], "Print just the number each time: 54, then 50, then 46."
+      - name: temp_f ends at 46
+        check: |
+          assert temp_f == 46, f"temp_f should end at 46, but it's {temp_f!r}."
+      - name: Updated the variable instead of typing numbers
+        check: |
+          assert "54" not in code and "50" not in code, "Use temp_f = temp_f - 4 instead of typing the answers."
+    hints:
+      - Remember `temp_f = temp_f + 5` from earlier? Do the same thing, but subtract 4.
+      - Update, then print. Do that pair of lines three times.
+      - |
+        ```python
+        temp_f = 58
+        temp_f = temp_f - 4
+        print(temp_f)
+        ```
+        ...and repeat the last two lines twice more.
+    solution: |
+      temp_f = 58
+      temp_f = temp_f - 4
+      print(temp_f)
+      temp_f = temp_f - 4
+      print(temp_f)
+      temp_f = temp_f - 4
+      print(temp_f)

@@ -1,0 +1,395 @@
+kind: project
+title: "Agnes, Lee & Ida: Storm Stories"
+summary: "Putting it together: analyze three real storms that flooded the Northeast, map them, and write the story to a file."
+minutes: 30
+export:
+  card: 1
+  folder: storm_stories
+  filename: storm_stories.py
+  requirements: [pandas>=2.0, matplotlib>=3.8]
+  data: [hurricanes.csv]
+  readme: |
+    # Storm Stories
+
+    My SkyCode project: an analysis of hurricanes Agnes (1972), Lee (2011), and Ida (2021) using the
+    National Hurricane Center's HURDAT2 database.
+
+    ## Run it
+
+    ```
+    python -m venv .venv
+    # Windows:      .venv\Scripts\activate
+    # Mac / Linux:  source .venv/bin/activate
+    pip install -r requirements.txt
+    python storm_stories.py
+    ```
+
+    It reads `hurricanes.csv` from this folder, prints a comparison table, and saves
+    `storm_tracks.png` and `storm_story.txt` next to the program.
+
+    Data: NOAA National Hurricane Center, HURDAT2 (https://www.nhc.noaa.gov/data/hurdat/).
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌊
+    title: "Mission: three storms, one region"
+    body: |
+      Three tropical systems left their mark on the Northeast:
+
+      - **Agnes (1972)**: catastrophic flooding along the Susquehanna River
+      - **Lee (2011)**: its leftover moisture brought record flooding to the Susquehanna
+        in September 2011
+      - **Ida (2021)**: a Category 4 at landfall in Louisiana, then tornadoes and flash floods across
+        Pennsylvania and New Jersey days later
+
+      A historical society in New York wants a **storm story** for each: how strong it got, how far it
+      traveled, and how close its center came to KLGA. They also want a map and a text file they can
+      print.
+
+      This project uses pandas, filtering, loops with `zip`, the haversine formula, functions that
+      return several values, matplotlib, and files. When you're done, you can **download it and run it
+      on your own computer**.
+
+  - id: c2
+    type: project
+    title: Write the storm stories
+    body: |
+      **Reference:**
+
+      - LaGuardia Airport (KLGA) is at **40.78, −73.88**
+      - Knots → mph: × 1.15078. Saffir-Simpson categories (mph): 1: 74–95, 2: 96–110, 3: 111–129,
+        4: 130–156, 5: 157+
+      - Each row of `hurricanes.csv` is one position fix: `name`, `year`, `date`, `time_utc`,
+        `status`, `lat`, `lon`, `wind_kt`, `pressure_mb`
+
+      🧭 **Why is Lee so far away?** HURDAT2 stops tracking a storm once it's no longer a tropical or
+      post-tropical system. Lee's leftover moisture drifted north and caused the 2011 flooding, but
+      its official track ends far to the south. Data has limits, and good analysts say so!
+    starter: |
+      # ============================================
+      #  STORM STORIES: AGNES, LEE & IDA
+      # ============================================
+      import math
+      import pandas as pd
+      import matplotlib.pyplot as plt
+
+      KLGA_LAT = 40.78
+      KLGA_LON = -73.88
+      STORMS = [("Agnes", 1972), ("Lee", 2011), ("Ida", 2021)]
+
+
+      # ---- 1. Loading ----
+      # load_storm(df, name, year) -> a DataFrame with just that storm's rows
+
+
+
+      # ---- 2. Math ----
+      # ✅ haversine_mi is already done (from "Hurricane Tracks").
+      # category(wind_kt) -> Saffir-Simpson category 1-5, or 0 if not a hurricane
+      def haversine_mi(lat1, lon1, lat2, lon2):
+          p1 = math.radians(lat1)
+          p2 = math.radians(lat2)
+          dphi = math.radians(lat2 - lat1)
+          dlam = math.radians(lon2 - lon1)
+          a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
+          return 2 * 3958.8 * math.asin(math.sqrt(a))
+
+
+
+      # ---- 3. Analysis ----
+      # closest_approach(track) -> (miles rounded to 1 decimal, date, time_utc) of the closest fix to KLGA
+      # track_length_mi(track)  -> total miles traveled (sum of the distances between
+      #                            consecutive fixes), rounded to 1 decimal
+
+
+
+      # ---- 4. Outputs ----
+      # story_line(name, year, track) -> one line of text like:
+      #   "Agnes 1972: peak 70 kt (Cat 1), lowest 977 mb, traveled 2277.7 mi, closest 47.4 mi on 1972-06-22"
+      # plot_tracks(tracks) -> map all tracks (lon on x, lat on y) with a legend, KLGA as a star,
+      #   and save it as "storm_tracks.png"
+
+
+
+      # ---- 5. Run it ----
+      # Load hurricanes.csv, build each storm's story line, print them,
+      # write them to "storm_story.txt", and make the map.
+
+    tests:
+      - name: load_storm and haversine_mi
+        check: |
+          h = pd.read_csv("hurricanes.csv")
+          t = load_storm(h, "Agnes", 1972)
+          assert len(t) == 37, f"load_storm(h, 'Agnes', 1972) should have 37 rows, got {len(t)}"
+          assert approx(haversine_mi(40.78, -73.88, 39.87, -75.24), 95.3, 0.1), "Check haversine_mi (KLGA to KPHL ≈ 95.3 mi)."
+      - name: category
+        check: |
+          for kt, cat in [(50, 0), (70, 1), (85, 2), (100, 3), (130, 4), (140, 5)]:
+              assert category(kt) == cat, f"category({kt}) should be {cat}, got {category(kt)}"
+      - name: closest_approach returns three values
+        check: |
+          h = pd.read_csv("hurricanes.csv")
+          d, date, time = closest_approach(load_storm(h, "Agnes", 1972))
+          assert approx(d, 47.4, 0.05) and date == "1972-06-22", f"Agnes: expected (47.4, '1972-06-22', ...), got ({d}, {date!r}, {time!r})"
+          d, date, time = closest_approach(load_storm(h, "Ida", 2021))
+          assert approx(d, 57.9, 0.05), f"Ida's closest approach should be 57.9 mi, got {d}"
+      - name: track_length_mi
+        check: |
+          h = pd.read_csv("hurricanes.csv")
+          assert approx(track_length_mi(load_storm(h, "Agnes", 1972)), 2277.7, 0.1), f"Agnes traveled about 2277.7 mi, got {track_length_mi(load_storm(h, 'Agnes', 1972))}"
+          assert approx(track_length_mi(load_storm(h, "Ida", 2021)), 3532.6, 0.1), "Ida traveled about 3532.6 mi."
+      - name: Story lines printed for all three
+        check: |
+          for piece in ["Agnes", "Lee", "Ida", "47.4", "742.9", "57.9", "2277.7", "Cat 4", "929"]:
+              assert piece in output, f"I couldn't find {piece!r} in your printed stories."
+      - name: storm_story.txt was written
+        check: |
+          import os
+          assert os.path.exists("storm_story.txt"), "Write the stories to storm_story.txt."
+          text = open("storm_story.txt").read()
+          assert "Agnes" in text and "Ida" in text and len(text.strip().splitlines()) >= 3, "storm_story.txt should have a line for each storm."
+      - name: The map
+        check: |
+          import os
+          assert os.path.exists("storm_tracks.png"), 'Save the map with plt.savefig("storm_tracks.png").'
+          assert plots, "Show the map too, with plt.show()."
+          ax = plots[-1]["axes"][0]
+          assert len(ax["legend"]) >= 4, "The legend should list the three storms and KLGA."
+          assert any(ln["marker"] == "*" for ln in ax["lines"]), "Mark KLGA with a star (marker='*')."
+    hints:
+      - |
+        Reuse your code! `haversine_mi` is from the Hurricane Tracks lesson, and `category` is like
+        `hurricane_category` from Decisions (convert knots to mph first). `load_storm` is the
+        name-and-year filter. Add `.copy()` at the end so later changes don't warn.
+      - |
+        A function can return three values at once: `return round(best, 1), best_date, best_time`.
+        To loop over three columns together, use `zip(track["lat"], track["lon"], track["date"])`.
+        For `track_length_mi`, turn the columns into lists first (`lats = list(track["lat"])`) so
+        `lats[i - 1]` works.
+      - |
+        ```python
+        def track_length_mi(track):
+            lats = list(track["lat"])
+            lons = list(track["lon"])
+            total = 0
+            for i in range(1, len(lats)):
+                total = total + haversine_mi(lats[i - 1], lons[i - 1], lats[i], lons[i])
+            return round(total, 1)
+
+        def story_line(name, year, track):
+            peak = track["wind_kt"].max()
+            low = track["pressure_mb"].min()
+            dist, date, time = closest_approach(track)
+            return (f"{name} {year}: peak {peak} kt (Cat {category(peak)}), lowest {low:.0f} mb, "
+                    f"traveled {track_length_mi(track)} mi, closest {dist} mi on {date}")
+        ```
+    solution: |
+      # ============================================
+      #  STORM STORIES: AGNES, LEE & IDA
+      # ============================================
+      import math
+      import pandas as pd
+      import matplotlib.pyplot as plt
+
+      KLGA_LAT = 40.78
+      KLGA_LON = -73.88
+      STORMS = [("Agnes", 1972), ("Lee", 2011), ("Ida", 2021)]
+
+
+      # ---- 1. Loading ----
+      def load_storm(df, name, year):
+          return df[(df["name"] == name) & (df["year"] == year)].copy()
+
+
+      # ---- 2. Math ----
+      def haversine_mi(lat1, lon1, lat2, lon2):
+          p1 = math.radians(lat1)
+          p2 = math.radians(lat2)
+          dphi = math.radians(lat2 - lat1)
+          dlam = math.radians(lon2 - lon1)
+          a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
+          return 2 * 3958.8 * math.asin(math.sqrt(a))
+
+
+      def category(wind_kt):
+          mph = wind_kt * 1.15078
+          if mph >= 157:
+              return 5
+          elif mph >= 130:
+              return 4
+          elif mph >= 111:
+              return 3
+          elif mph >= 96:
+              return 2
+          elif mph >= 74:
+              return 1
+          return 0
+
+
+      # ---- 3. Analysis ----
+      def closest_approach(track):
+          best = 99999
+          best_date = ""
+          best_time = ""
+          for lat, lon, date, time in zip(track["lat"], track["lon"], track["date"], track["time_utc"]):
+              d = haversine_mi(KLGA_LAT, KLGA_LON, lat, lon)
+              if d < best:
+                  best = d
+                  best_date = date
+                  best_time = time
+          return round(best, 1), best_date, best_time
+
+
+      def track_length_mi(track):
+          lats = list(track["lat"])
+          lons = list(track["lon"])
+          total = 0
+          for i in range(1, len(lats)):
+              total = total + haversine_mi(lats[i - 1], lons[i - 1], lats[i], lons[i])
+          return round(total, 1)
+
+
+      # ---- 4. Outputs ----
+      def story_line(name, year, track):
+          peak = track["wind_kt"].max()
+          low = track["pressure_mb"].min()
+          dist, date, time = closest_approach(track)
+          return (f"{name} {year}: peak {peak} kt (Cat {category(peak)}), lowest {low:.0f} mb, "
+                  f"traveled {track_length_mi(track)} mi, closest {dist} mi on {date}")
+
+
+      def plot_tracks(tracks):
+          for label, track in tracks:
+              plt.plot(track["lon"], track["lat"], marker=".", label=label)
+          plt.plot(KLGA_LON, KLGA_LAT, marker="*", markersize=16, color="red", linestyle="", label="KLGA")
+          plt.axis("equal")
+          plt.legend()
+          plt.title("Storms that flooded the Northeast")
+          plt.xlabel("Longitude")
+          plt.ylabel("Latitude")
+          plt.savefig("storm_tracks.png", dpi=150)
+          plt.show()
+
+
+      # ---- 5. Run it ----
+      hurricanes = pd.read_csv("hurricanes.csv")
+      lines = []
+      tracks = []
+      for name, year in STORMS:
+          track = load_storm(hurricanes, name, year)
+          lines.append(story_line(name, year, track))
+          tracks.append((f"{name} {year}", track))
+
+      with open("storm_story.txt", "w") as f:
+          for line in lines:
+              print(line)
+              f.write(line + "\n")
+
+      plot_tracks(tracks)
+
+  - id: c3
+    type: challenge
+    title: "Stretch goal: forward speed"
+    body: |
+      How fast was each storm **moving**? Write `average_speed_mph(track)`: the total track length
+      divided by the total hours from the first fix to the last, rounded to 1 decimal.
+
+      Tip: `pd.to_datetime(track["date"])` turns the date text into real dates you can subtract.
+      Subtract the first time from the last and convert the difference to hours.
+
+      Agnes's fixes run from **June 14 at 12Z to June 23 at 06Z**: 210 hours. Her average forward speed
+      was about **10.8 mph**. Print it for all three storms.
+
+      `haversine_mi`, `load_storm`, and `track_length_mi` from the project are already in the code
+      below, ready to call.
+    starter: |
+      import math
+      import pandas as pd
+
+      # helpers from the project (ready to use)
+      def haversine_mi(lat1, lon1, lat2, lon2):
+          p1 = math.radians(lat1)
+          p2 = math.radians(lat2)
+          dphi = math.radians(lat2 - lat1)
+          dlam = math.radians(lon2 - lon1)
+          a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
+          return 2 * 3958.8 * math.asin(math.sqrt(a))
+
+
+      def load_storm(df, name, year):
+          return df[(df["name"] == name) & (df["year"] == year)].copy()
+
+
+      def track_length_mi(track):
+          lats = list(track["lat"])
+          lons = list(track["lon"])
+          total = 0
+          for i in range(1, len(lats)):
+              total = total + haversine_mi(lats[i - 1], lons[i - 1], lats[i], lons[i])
+          return round(total, 1)
+
+
+      def average_speed_mph(track):
+          # 1. turn each row's date and time into a real timestamp
+          # 2. hours = the last timestamp minus the first, converted to hours
+          # 3. return the track length divided by the hours, rounded to 1 decimal
+
+
+      h = pd.read_csv("hurricanes.csv")
+      # print the average speed for Agnes (1972), Lee (2011), and Ida (2021)
+
+    tests:
+      - name: Agnes's average speed
+        check: |
+          h = pd.read_csv("hurricanes.csv")
+          a = h[(h["name"] == "Agnes") & (h["year"] == 1972)]
+          assert approx(average_speed_mph(a), 10.8, 0.15), f"Agnes should average about 10.8 mph, got {average_speed_mph(a)}"
+      - name: Printed all three
+        check: |
+          assert "Agnes" in output and "Lee" in output and "Ida" in output, "Print the speed for all three storms."
+    hints:
+      - 'Build full timestamps: `pd.to_datetime(track["date"] + " " + track["time_utc"].astype(str).str.zfill(4))`. `zfill(4)` turns `0` into `0000`.'
+      - '`(times.iloc[-1] - times.iloc[0]).total_seconds() / 3600` gives the hours.'
+      - |
+        ```python
+        def average_speed_mph(track):
+            times = pd.to_datetime(track["date"] + " " + track["time_utc"].astype(str).str.zfill(4))
+            hours = (times.iloc[-1] - times.iloc[0]).total_seconds() / 3600
+            return round(track_length_mi(track) / hours, 1)
+        ```
+    solution: |
+      import math
+      import pandas as pd
+
+
+      def haversine_mi(lat1, lon1, lat2, lon2):
+          p1 = math.radians(lat1)
+          p2 = math.radians(lat2)
+          dphi = math.radians(lat2 - lat1)
+          dlam = math.radians(lon2 - lon1)
+          a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
+          return 2 * 3958.8 * math.asin(math.sqrt(a))
+
+
+      def load_storm(df, name, year):
+          return df[(df["name"] == name) & (df["year"] == year)].copy()
+
+
+      def track_length_mi(track):
+          lats = list(track["lat"])
+          lons = list(track["lon"])
+          total = 0
+          for i in range(1, len(lats)):
+              total = total + haversine_mi(lats[i - 1], lons[i - 1], lats[i], lons[i])
+          return round(total, 1)
+
+
+      def average_speed_mph(track):
+          times = pd.to_datetime(track["date"] + " " + track["time_utc"].astype(str).str.zfill(4))
+          hours = (times.iloc[-1] - times.iloc[0]).total_seconds() / 3600
+          return round(track_length_mi(track) / hours, 1)
+
+
+      h = pd.read_csv("hurricanes.csv")
+      for name, year in [("Agnes", 1972), ("Lee", 2011), ("Ida", 2021)]:
+          print(name, year, average_speed_mph(load_storm(h, name, year)), "mph")

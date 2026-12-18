@@ -1,0 +1,283 @@
+kind: project
+title: Severe Weather Desk
+summary: "Putting it together: classify three storms and write the warning bulletin for each."
+minutes: 20
+cards:
+  - id: c1
+    type: hook
+    emoji: 📡
+    title: "Mission: you're on the warning desk"
+    body: |
+      It's a stormy afternoon in late May. You're the warning forecaster, and three storm reports
+      just came in from spotters and radar:
+
+      | Storm | Tornado? | Peak gust | Largest hail |
+      |---|---|---|---|
+      | North cell | no | 64 mph | 1.0 in |
+      | Central cell | **yes** | 115 mph | 1.75 in |
+      | South cell | no | 40 mph | 0.5 in |
+
+      Build a program that rates each storm and prints a warning bulletin for it. You'll use
+      `if`/`elif`/`else`, comparisons, `and`/`or`, and functions that call other functions.
+
+  - id: c2
+    type: project
+    title: Build the warning desk
+    body: |
+      Fill in each section. Reference tables:
+
+      **Today's storms** (from the mission briefing):
+
+      | Storm | Tornado? | Peak gust | Largest hail |
+      |---|---|---|---|
+      | North cell | no | 64 mph | 1.0 in |
+      | Central cell | **yes** | 115 mph | 1.75 in |
+      | South cell | no | 40 mph | 0.5 in |
+
+      **Hail size names** (NWS):
+
+      | Diameter (in) | Name |
+      |---|---|
+      | 4.00 or more | softball |
+      | 2.75 or more | baseball |
+      | 1.75 or more | golf ball |
+      | 1.00 or more | quarter |
+      | 0.75 or more | penny |
+      | smaller | small hail |
+
+      **EF scale** (gust mph): EF0 65–85, EF1 86–110, EF2 111–135, EF3 136–165, EF4 166–200, EF5 over 200.
+
+      Use **▶ Run** often. The objectives can be finished one at a time.
+    starter: |
+      # ============================================
+      #  SEVERE WEATHER DESK
+      # ============================================
+
+      # ---- 1. Hail ----
+      # hail_name(hail_in) -> returns the NWS name for the hail size
+      #     (see the table above: "softball", "baseball", ... "small hail")
+
+
+
+      # ---- 2. Severe? ----
+      # is_severe(gust_mph, hail_in) -> returns True if the gust is 58+ mph
+      #     OR the hail is 1 inch or bigger, otherwise False
+
+
+
+      # ---- 3. Tornado rating ----
+      # ✅ Already done: you wrote this in "elif: The EF Scale". Reusing your own code is what pros do!
+      def ef_rating(gust_mph):
+          if gust_mph > 200:
+              return "EF5"
+          elif gust_mph >= 166:
+              return "EF4"
+          elif gust_mph >= 136:
+              return "EF3"
+          elif gust_mph >= 111:
+              return "EF2"
+          elif gust_mph >= 86:
+              return "EF1"
+          elif gust_mph >= 65:
+              return "EF0"
+          else:
+              return "Below EF0"
+
+
+
+      # ---- 4. Which warning? ----
+      # warning(tornado, gust_mph, hail_in) -> returns
+      #     "Tornado Warning"              if tornado is True
+      #     "Severe Thunderstorm Warning"  if the storm is severe (use is_severe!)
+      #     "No warning"                   otherwise
+
+
+
+      # ---- 5. The bulletin ----
+      # bulletin(name, tornado, gust_mph, hail_in) -> PRINTS a short bulletin, e.g.
+      #
+      #     === Central cell ===
+      #     Tornado Warning
+      #     Wind: 115 mph | Hail: 1.75 in (golf ball)
+      #     Estimated rating: EF2
+      #
+      #   Only print the "Estimated rating" line when there's a tornado.
+
+
+
+      # ---- 6. Run the desk ----
+      # Call bulletin() once for each of the three storms in the "Today's storms" table:
+      #     North cell: no tornado, 64 mph gust, 1.0 in hail
+      #     Central cell: TORNADO,   115 mph gust, 1.75 in hail
+      #     South cell:   no tornado, 40 mph gust, 0.5 in hail
+
+    tests:
+      - name: hail_name names every size
+        check: |
+          for size, name in [(4.5, "softball"), (2.75, "baseball"), (1.75, "golf ball"), (1.0, "quarter"), (0.8, "penny"), (0.25, "small hail")]:
+              got = hail_name(size)
+              assert got == name, f"hail_name({size}) should be {name!r}, got {got!r}"
+      - name: is_severe uses wind OR hail
+        check: |
+          assert is_severe(64, 0.5) is True, "is_severe(64, 0.5) should be True (wind)."
+          assert is_severe(30, 1.0) is True, "is_severe(30, 1.0) should be True (hail)."
+          assert is_severe(40, 0.5) is False, "is_severe(40, 0.5) should be False."
+      - name: ef_rating rates gusts
+        check: |
+          for w, r in [(50, "Below EF0"), (70, "EF0"), (115, "EF2"), (170, "EF4"), (210, "EF5")]:
+              got = ef_rating(w)
+              assert got == r, f"ef_rating({w}) should be {r!r}, got {got!r}"
+      - name: warning picks the right product
+        check: |
+          assert warning(True, 50, 0.0) == "Tornado Warning", "A tornado always means a Tornado Warning."
+          assert warning(False, 64, 1.0) == "Severe Thunderstorm Warning", f"warning(False, 64, 1.0) returned {warning(False, 64, 1.0)!r}"
+          assert warning(False, 40, 0.5) == "No warning", f"warning(False, 40, 0.5) returned {warning(False, 40, 0.5)!r}"
+      - name: Bulletins printed for all three storms
+        check: |
+          for name in ["North", "Central", "South"]:
+              assert name in output, f"I don't see a bulletin for the {name} cell."
+          assert output.count("Tornado Warning") >= 1, "The Central cell needs a Tornado Warning."
+          assert "Severe Thunderstorm Warning" in output, "The North cell needs a Severe Thunderstorm Warning."
+          assert "No warning" in output, "The South cell doesn't need a warning."
+          assert "golf ball" in output and "quarter" in output, "Include the hail size names in the bulletins."
+      - name: Only the tornado gets an EF rating line
+        check: |
+          assert "EF2" in output, "The Central tornado (115 mph) should be rated EF2."
+          assert "Below EF0" not in output, "Only print the rating line when there's a tornado."
+          assert "EF0" not in output.replace("Below EF0", ""), "Only print the rating line when there's a tornado."
+    hints:
+      - |
+        Each function in sections 1–4 is an `if`/`elif`/`else` chain or a single comparison. Write one,
+        **Run** it with a test `print(hail_name(1.75))`, then move to the next.
+      - |
+        `is_severe` can be one line: `return gust_mph >= 58 or hail_in >= 1.0`. In `warning`, use
+        `elif is_severe(gust_mph, hail_in):`. In `bulletin`, put the rating print inside `if tornado:`.
+      - |
+        ```python
+        def bulletin(name, tornado, gust_mph, hail_in):
+            print(f"=== {name} ===")
+            print(warning(tornado, gust_mph, hail_in))
+            print(f"Wind: {gust_mph} mph | Hail: {hail_in} in ({hail_name(hail_in)})")
+            if tornado:
+                print(f"Estimated rating: {ef_rating(gust_mph)}")
+            print()
+
+        bulletin("North cell", False, 64, 1.0)
+        ```
+    solution: |
+      # ============================================
+      #  SEVERE WEATHER DESK
+      # ============================================
+
+      # ---- 1. Hail ----
+      def hail_name(hail_in):
+          if hail_in >= 4.0:
+              return "softball"
+          elif hail_in >= 2.75:
+              return "baseball"
+          elif hail_in >= 1.75:
+              return "golf ball"
+          elif hail_in >= 1.0:
+              return "quarter"
+          elif hail_in >= 0.75:
+              return "penny"
+          else:
+              return "small hail"
+
+
+      # ---- 2. Severe? ----
+      def is_severe(gust_mph, hail_in):
+          return gust_mph >= 58 or hail_in >= 1.0
+
+
+      # ---- 3. Tornado rating ----
+      def ef_rating(gust_mph):
+          if gust_mph > 200:
+              return "EF5"
+          elif gust_mph >= 166:
+              return "EF4"
+          elif gust_mph >= 136:
+              return "EF3"
+          elif gust_mph >= 111:
+              return "EF2"
+          elif gust_mph >= 86:
+              return "EF1"
+          elif gust_mph >= 65:
+              return "EF0"
+          else:
+              return "Below EF0"
+
+
+      # ---- 4. Which warning? ----
+      def warning(tornado, gust_mph, hail_in):
+          if tornado:
+              return "Tornado Warning"
+          elif is_severe(gust_mph, hail_in):
+              return "Severe Thunderstorm Warning"
+          else:
+              return "No warning"
+
+
+      # ---- 5. The bulletin ----
+      def bulletin(name, tornado, gust_mph, hail_in):
+          print(f"=== {name} ===")
+          print(warning(tornado, gust_mph, hail_in))
+          print(f"Wind: {gust_mph} mph | Hail: {hail_in} in ({hail_name(hail_in)})")
+          if tornado:
+              print(f"Estimated rating: {ef_rating(gust_mph)}")
+          print()
+
+
+      # ---- 6. Run the desk ----
+      bulletin("North cell", False, 64, 1.0)
+      bulletin("Central cell", True, 115, 1.75)
+      bulletin("South cell", False, 40, 0.5)
+
+  - id: c3
+    type: challenge
+    title: "Stretch goal: Particularly Dangerous Situation"
+    body: |
+      For the most extreme tornadoes, the NWS adds stronger wording. A **Tornado Emergency** is
+      the highest level, used when a large, destructive tornado is confirmed heading into a populated area.
+
+      Write `tornado_wording(gust_mph, populated)` (populated is True/False) that returns:
+
+      - `"TORNADO EMERGENCY"` if the gust is 136 mph or more (EF3+) **and** the area is populated
+      - `"Considerable damage threat"` if the gust is 111 mph or more
+      - `"Base warning"` otherwise
+    starter: |
+      def tornado_wording(gust_mph, populated):
+          # your code here
+
+
+      print(tornado_wording(150, True))
+    tests:
+      - name: Emergency needs both conditions
+        check: |
+          assert tornado_wording(150, True) == "TORNADO EMERGENCY", f"tornado_wording(150, True) returned {tornado_wording(150, True)!r}"
+          assert tornado_wording(150, False) == "Considerable damage threat", "Without a populated area it isn't an emergency."
+      - name: Other levels
+        check: |
+          assert tornado_wording(115, True) == "Considerable damage threat", f"tornado_wording(115, True) returned {tornado_wording(115, True)!r}"
+          assert tornado_wording(90, True) == "Base warning", f"tornado_wording(90, True) returned {tornado_wording(90, True)!r}"
+    hints:
+      - The emergency check needs `and`.
+      - '`if gust_mph >= 136 and populated:`'
+      - |
+        ```python
+            if gust_mph >= 136 and populated:
+                return "TORNADO EMERGENCY"
+            elif gust_mph >= 111:
+                return "Considerable damage threat"
+            return "Base warning"
+        ```
+    solution: |
+      def tornado_wording(gust_mph, populated):
+          if gust_mph >= 136 and populated:
+              return "TORNADO EMERGENCY"
+          elif gust_mph >= 111:
+              return "Considerable damage threat"
+          return "Base warning"
+
+
+      print(tornado_wording(150, True))

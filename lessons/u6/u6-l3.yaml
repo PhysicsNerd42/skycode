@@ -1,0 +1,207 @@
+title: "Back Again: atan2 and Vector Averages"
+summary: Turn u and v back into direction and speed, and average winds correctly.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🔄
+    title: The round trip
+    body: |
+      Breaking wind into u and v lets you do math. But nobody wants a forecast that says
+      "u = 11.5, v = −9.6". At the end you need to turn the components **back** into a direction and
+      speed.
+
+      That's inverse trig, and it has one famous trap.
+
+  - id: c2
+    type: concept
+    title: Speed is the Pythagorean theorem
+    body: |
+      u and v are the legs of a right triangle, and the speed is the hypotenuse:
+      **speed = √(u² + v²)**. Python has a shortcut: `math.hypot(u, v)`.
+    code: |
+      import math
+
+      u, v = 11.49, -9.64
+      print(math.sqrt(u ** 2 + v ** 2))
+      print(math.hypot(u, v))
+
+  - id: c3
+    type: predict
+    title: The arctan trap
+    body: |
+      `math.atan(y / x)` only returns angles between −90° and +90°. Which pair of points gives the
+      **same** answer from `atan(y / x)`?
+    choices:
+      - "(1, 1) and (−1, −1)"
+      - "(1, 1) and (1, −1)"
+      - "(1, 0) and (0, 1)"
+      - "They're all different"
+    answer: 0
+    explain: |
+      1/1 and (−1)/(−1) are both 1, so atan gives 45° for both. But (−1, −1) is really at 225°!
+      Dividing throws away the signs, so `atan` can't tell which quadrant you're in. That's why
+      Python has `math.atan2(y, x)`, which takes both values separately and returns the correct
+      angle in every quadrant.
+
+  - id: c4
+    type: concept
+    title: Direction with atan2
+    body: |
+      For meteorological winds the formula is:
+
+      **direction = degrees(atan2(−u, −v)) % 360**
+
+      The minus signs flip "going toward" back into "coming from", and putting u first (instead of
+      v) converts math angles into compass angles. `% 360` turns negative angles like −50° into 310°.
+    code: |
+      import math
+
+      u, v = 11.49, -9.64
+      direction = math.degrees(math.atan2(-u, -v)) % 360
+      speed = math.hypot(u, v)
+      print(round(direction), "° at", round(speed), "kt")
+
+  - id: c5
+    type: write
+    title: wind_from_uv
+    body: |
+      Write `wind_from_uv(u, v)` that returns a tuple `(direction, speed)`, with the direction
+      rounded to a **whole number** and the speed rounded to **1 decimal**.
+
+      To avoid getting `360` for a north wind, use `round(direction) % 360`.
+    starter: |
+      import math
+
+      def wind_from_uv(u, v):
+          # 1. direction: atan2 of -u and -v, converted from radians to degrees
+          # 2. speed: the length of the (u, v) arrow
+          # 3. return direction (whole number, wrapped with mod 360) and speed (1 decimal)
+
+
+      print(wind_from_uv(11.49, -9.64))
+
+    tests:
+      - name: "{{station}} wind (310° at 15 kt)"
+        check: |
+          d, s = wind_from_uv(11.49, -9.64)
+          assert d == 310 and s == 15.0, f"Expected (310, 15.0), got ({d}, {s})"
+      - name: All four quadrants
+        check: |
+          for (u, v), (d, s) in [((10, 0), (270, 10.0)), ((-10, 0), (90, 10.0)), ((0, 10), (180, 10.0)), ((5, 5), (225, 7.1)), ((-5, -5), (45, 7.1))]:
+              got = wind_from_uv(u, v)
+              assert tuple(got) == (d, s), f"wind_from_uv({u}, {v}) should be ({d}, {s}), got {got}"
+      - name: North wind is 0, not 360
+        check: |
+          d, s = wind_from_uv(-0.0000001, -20)
+          assert d == 0, f"A wind from due north should be 0°, got {d}"
+    hints:
+      - '`direction = math.degrees(math.atan2(-u, -v))` and `speed = math.hypot(u, v)`'
+      - '`return round(direction) % 360, round(speed, 1)`'
+      - |
+        ```python
+        def wind_from_uv(u, v):
+            direction = math.degrees(math.atan2(-u, -v))
+            speed = math.hypot(u, v)
+            return round(direction) % 360, round(speed, 1)
+        ```
+    solution: |
+      import math
+
+      def wind_from_uv(u, v):
+          direction = math.degrees(math.atan2(-u, -v))
+          speed = math.hypot(u, v)
+          return round(direction) % 360, round(speed, 1)
+
+
+      print(wind_from_uv(11.49, -9.64))
+
+  - id: c6
+    type: challenge
+    title: "Bonus: the correct average wind"
+    body: |
+      Now fix the problem from the start of the last lesson. Write `average_wind(winds)`, where
+      `winds` is a list of `(direction, speed)` tuples. Convert each to u and v, average the u's and
+      the v's, then convert back. Return `(direction, speed)` rounded like `wind_from_uv`.
+
+      `average_wind([(350, 10), (10, 10)])` should be about **(0, 9.8)**, a north wind, not 180°!
+
+      Tip: `for direction, speed in winds:` unpacks each tuple as you loop.
+
+      `wind_components` (from the last lesson) and `wind_from_uv` (from the last card) are already
+      in the code below, ready to call.
+    starter: |
+      import math
+
+      # wind_components and wind_from_uv, ready to use
+      def wind_components(direction, speed):
+          rad = math.radians(direction)
+          return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+      def wind_from_uv(u, v):
+          direction = math.degrees(math.atan2(-u, -v))
+          speed = math.hypot(u, v)
+          return round(direction) % 360, round(speed, 1)
+
+
+      def average_wind(winds):
+          # 1. start running totals for u and v at 0
+          # 2. loop over the winds: add each wind's u and v to the totals
+          # 3. average each total, then turn the averages back into (direction, speed)
+
+
+      print(average_wind([(350, 10), (10, 10)]))
+
+    tests:
+      - name: 350° and 10° average to north
+        check: |
+          d, s = average_wind([(350, 10), (10, 10)])
+          assert d == 0 and approx(s, 9.8, 0.05), f"Expected (0, 9.8), got ({d}, {s})"
+      - name: Three winds
+        check: |
+          d, s = average_wind([(270, 10), (270, 20), (270, 30)])
+          assert d == 270 and approx(s, 20), f"Expected (270, 20.0), got ({d}, {s})"
+      - name: Opposite winds cancel
+        check: |
+          d, s = average_wind([(90, 10), (270, 10)])
+          assert approx(s, 0), f"Opposite winds of the same speed should cancel to 0 kt, got {s}"
+    hints:
+      - Start `total_u = 0` and `total_v = 0`. Loop, add each wind's components.
+      - Divide each total by `len(winds)`, then return `wind_from_uv(avg_u, avg_v)`.
+      - |
+        ```python
+        def average_wind(winds):
+            total_u = 0
+            total_v = 0
+            for direction, speed in winds:
+                u, v = wind_components(direction, speed)
+                total_u = total_u + u
+                total_v = total_v + v
+            return wind_from_uv(total_u / len(winds), total_v / len(winds))
+        ```
+    solution: |
+      import math
+
+      def wind_components(direction, speed):
+          rad = math.radians(direction)
+          return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+      def wind_from_uv(u, v):
+          direction = math.degrees(math.atan2(-u, -v))
+          speed = math.hypot(u, v)
+          return round(direction) % 360, round(speed, 1)
+
+
+      def average_wind(winds):
+          total_u = 0
+          total_v = 0
+          for direction, speed in winds:
+              u, v = wind_components(direction, speed)
+              total_u = total_u + u
+              total_v = total_v + v
+          return wind_from_uv(total_u / len(winds), total_v / len(winds))
+
+
+      print(average_wind([(350, 10), (10, 10)]))

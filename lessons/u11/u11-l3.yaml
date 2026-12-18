@@ -1,0 +1,134 @@
+title: Taking the Storm Desk Home
+summary: Download your capstone, set it up on your computer, and fix the common problems.
+minutes: 10
+cards:
+  - id: c1
+    type: hook
+    emoji: 🏠
+    title: Your program, your computer
+    body: |
+      Time to move the {{station}} Storm Desk out of SkyCode and onto your own machine. When you're done,
+      you'll be able to open a terminal any morning, type one command, and get a live severe-weather
+      briefing for home.
+
+  - id: c2
+    type: concept
+    title: "Step 1: download it"
+    download: u10-capstone
+    body: |
+      Download your finished capstone (it uses the code from your last checked Milestone 6). You'll
+      get `storm_desk.zip`. **Unzip** it (on Windows: right-click → Extract All), and put the
+      `storm_desk` folder somewhere easy, like Documents.
+
+      Inside:
+
+      | File | What it is |
+      |---|---|
+      | `storm_desk.py` | your program |
+      | `requirements.txt` | the libraries it needs |
+      | `README.md` | instructions (VS Code shows it nicely) |
+      | `sample_forecast.json`, `sample_alerts.json` | the practice data, for `USE_SAMPLE = True` |
+
+  - id: c3
+    type: concept
+    title: "Step 2: set it up (once)"
+    body: |
+      Open the `storm_desk` folder in VS Code, open a terminal (**Terminal → New Terminal**), and type:
+
+      ```
+      python -m venv .venv
+      ```
+
+      Then switch it on:
+
+      ```
+      .venv\Scripts\activate          (Windows)
+      source .venv/bin/activate       (Mac)
+      ```
+
+      and install what it needs:
+
+      ```
+      pip install -r requirements.txt
+      ```
+
+      This takes a minute the first time, because pandas and matplotlib are big.
+
+  - id: c4
+    type: concept
+    title: "Step 3: run it!"
+    body: |
+      ```
+      python storm_desk.py
+      ```
+
+      You should see your briefing with **today's live forecast**, and a chart window should pop up.
+      Look in the folder: `storm_desk_report.txt` and `storm_desk_meteogram.png` are there and stay
+      there.
+
+      Next time, it's just two steps: activate the venv, then `python storm_desk.py`.
+
+  - id: c5
+    type: concept
+    title: Troubleshooting
+    body: |
+      | You see | It means | Fix |
+      |---|---|---|
+      | `'python' is not recognized` | Python isn't on the PATH | Reinstall and check **"Add python.exe to PATH"** (Windows), or use `python3` (Mac) |
+      | `No such file or directory` | wrong folder | `cd` into `storm_desk` (`ls` should show the files) |
+      | `ModuleNotFoundError` | libraries not installed in this venv | activate the venv, then `pip install -r requirements.txt` |
+      | `running scripts is disabled` (Windows) | PowerShell blocks activate scripts | run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use Command Prompt |
+      | `Couldn't download the forecast` | no internet, or a server is down | that's **your** error message working! Try again, or set `USE_SAMPLE = True` |
+      | `SSL: CERTIFICATE_VERIFY_FAILED` (Mac) | Python's certificates aren't set up | run **Install Certificates.command** from your Python folder in Applications |
+
+      Read error messages from the **bottom up**: the last line says what went wrong, and the lines
+      above it say where.
+
+  - id: c6
+    type: predict
+    title: Fresh terminal
+    body: |
+      Yesterday the Storm Desk worked. Today you open a new terminal, `cd storm_desk`, run
+      `python storm_desk.py`, and get `ModuleNotFoundError: No module named 'pandas'`. What did you
+      forget?
+    choices:
+      - "To reinstall pandas"
+      - "To activate the virtual environment"
+      - "To download the zip again"
+      - "To restart the computer"
+    answer: 1
+    explain: |
+      pandas is still installed, inside `.venv`. A new terminal starts with the venv **off**, so
+      activate it again and you're set.
+
+  - id: c7
+    type: concept
+    title: Make it yours
+    body: |
+      It's your program now, so change anything you like:
+
+      - Change `LAT`, `LON`, and `STATION` to check a different place: a college you're interested in,
+        or Moore, Oklahoma, during tornado season
+      - Change `forecast_days` to 3 or 7
+      - Add the heat index for summer, or a 🌩️ if the risk is ELEVATED or HIGH
+      - **Run it automatically every morning** with Task Scheduler (Windows) or `cron` (Mac/Linux),
+        and have a briefing waiting when you wake up
+
+      If something breaks, that's normal. Read the error from the bottom up, and fix one thing at a
+      time.
+
+  - id: c8
+    type: predict
+    title: Change the station
+    body: |
+      You want the Storm Desk to brief you on Norman, Oklahoma (35.22, −97.44) instead. What's the
+      smallest correct change?
+    choices:
+      - "Rewrite fetch_forecast"
+      - "Change LAT, LON, and STATION in the settings at the top"
+      - "Make a copy of every function"
+      - "It can't be done"
+    answer: 1
+    explain: |
+      That's exactly why settings live in CONSTANTS at the top: one place to change, and every
+      function uses the new values. Good structure pays off.

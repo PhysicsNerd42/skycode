@@ -1,0 +1,235 @@
+title: Loops, Lists of Dicts, and Nesting
+summary: Work with a 7-day forecast stored the way weather APIs really send it.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🪆
+    title: Data inside data
+    body: |
+      A real forecast isn't one dictionary. It's a **list** of days, and **each day is a
+      dictionary**. Some APIs nest even deeper: a dictionary with a list in it, full of
+      dictionaries, with more dictionaries inside those.
+
+      It sounds scary, but you only ever unwrap one layer at a time.
+
+  - id: c2
+    type: concept
+    title: Looping over a dictionary
+    body: |
+      `for key, value in d.items():` gives you each key and its value. (Looping over just `d` gives
+      only the keys.)
+    code: |
+      highs = {"{{station}}": 48, "{{near_station}}": 44, "{{far_station}}": 86}
+
+      for station, high in highs.items():
+          print(f"{station}: {high}°F")
+
+  - id: c3
+    type: concept
+    title: A list of dictionaries
+    body: |
+      Each item in the list is a dictionary, so inside the loop you use `day["key"]`.
+    code: |
+      forecast = [
+          {"date": "2026-11-18", "high_f": 48, "low_f": 33, "precip_chance": 10, "summary": "Partly Sunny"},
+          {"date": "2026-11-19", "high_f": 52, "low_f": 38, "precip_chance": 20, "summary": "Mostly Cloudy"},
+          {"date": "2026-11-20", "high_f": 57, "low_f": 44, "precip_chance": 70, "summary": "Showers Likely"},
+      ]
+
+      for day in forecast:
+          print(day["date"], day["high_f"], day["summary"])
+
+  - id: c4
+    type: predict
+    title: Two layers deep
+    body: What does this print?
+    code: |
+      station = {
+          "id": "{{station}}",
+          "location": {"lat": {{lat}}, "lon": {{lon}}},
+          "runways": ["4/22", "10/28"],
+      }
+      print(station["location"]["lon"], station["runways"][1])
+    choices:
+      - "{{lon}} 10/28"
+      - "{{lat}} 4/22"
+      - "{{lon}} 4/22"
+      - "A KeyError"
+    answer: 0
+    explain: |
+      Read it left to right: `station["location"]` is the inner dictionary, and `["lon"]` gets
+      {{lon_text}} from it. `station["runways"]` is a list, and `[1]` is its second item.
+
+  - id: c5
+    type: write
+    title: Forecast questions
+    body: |
+      Using the 7-day `forecast` list in the starter, write:
+
+      1. `warmest_day(forecast)` returns the **date** of the day with the highest `high_f`
+      2. `wet_days(forecast, threshold=50)` returns a **list of dates** where `precip_chance` is at
+         least `threshold`
+    starter: |
+      forecast = [
+          {"date": "2026-11-18", "high_f": 48, "low_f": 33, "precip_chance": 10, "summary": "Partly Sunny"},
+          {"date": "2026-11-19", "high_f": 52, "low_f": 38, "precip_chance": 20, "summary": "Mostly Cloudy"},
+          {"date": "2026-11-20", "high_f": 57, "low_f": 44, "precip_chance": 70, "summary": "Showers Likely"},
+          {"date": "2026-11-21", "high_f": 61, "low_f": 49, "precip_chance": 90, "summary": "Thunderstorms"},
+          {"date": "2026-11-22", "high_f": 50, "low_f": 35, "precip_chance": 30, "summary": "Breezy, Colder"},
+          {"date": "2026-11-23", "high_f": 44, "low_f": 29, "precip_chance": 0, "summary": "Sunny"},
+          {"date": "2026-11-24", "high_f": 47, "low_f": 31, "precip_chance": 10, "summary": "Mostly Sunny"},
+      ]
+
+
+      def warmest_day(forecast):
+          # your code here
+
+
+      def wet_days(forecast, threshold=50):
+          # your code here
+
+
+      print(warmest_day(forecast))
+      print(wet_days(forecast))
+    tests:
+      - name: warmest_day
+        check: |
+          assert warmest_day(forecast) == "2026-11-21", f"Got {warmest_day(forecast)!r}"
+          other = [{"date": "a", "high_f": 90}, {"date": "b", "high_f": 70}]
+          assert warmest_day(other) == "a", "warmest_day should work for any forecast list."
+      - name: wet_days with the default threshold
+        check: |
+          assert wet_days(forecast) == ["2026-11-20", "2026-11-21"], f"Got {wet_days(forecast)}"
+      - name: wet_days with a custom threshold
+        check: |
+          assert wet_days(forecast, 20) == ["2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22"], f"Got {wet_days(forecast, 20)}"
+    hints:
+      - For `warmest_day`, keep track of the best **day dictionary** so far, starting with `forecast[0]`.
+      - For `wet_days`, start with an empty list and `append(day["date"])` when `day["precip_chance"] >= threshold`.
+      - |
+        ```python
+        def warmest_day(forecast):
+            best = forecast[0]
+            for day in forecast:
+                if day["high_f"] > best["high_f"]:
+                    best = day
+            return best["date"]
+        ```
+    solution: |
+      forecast = [
+          {"date": "2026-11-18", "high_f": 48, "low_f": 33, "precip_chance": 10, "summary": "Partly Sunny"},
+          {"date": "2026-11-19", "high_f": 52, "low_f": 38, "precip_chance": 20, "summary": "Mostly Cloudy"},
+          {"date": "2026-11-20", "high_f": 57, "low_f": 44, "precip_chance": 70, "summary": "Showers Likely"},
+          {"date": "2026-11-21", "high_f": 61, "low_f": 49, "precip_chance": 90, "summary": "Thunderstorms"},
+          {"date": "2026-11-22", "high_f": 50, "low_f": 35, "precip_chance": 30, "summary": "Breezy, Colder"},
+          {"date": "2026-11-23", "high_f": 44, "low_f": 29, "precip_chance": 0, "summary": "Sunny"},
+          {"date": "2026-11-24", "high_f": 47, "low_f": 31, "precip_chance": 10, "summary": "Mostly Sunny"},
+      ]
+
+
+      def warmest_day(forecast):
+          best = forecast[0]
+          for day in forecast:
+              if day["high_f"] > best["high_f"]:
+                  best = day
+          return best["date"]
+
+
+      def wet_days(forecast, threshold=50):
+          dates = []
+          for day in forecast:
+              if day["precip_chance"] >= threshold:
+                  dates.append(day["date"])
+          return dates
+
+
+      print(warmest_day(forecast))
+      print(wet_days(forecast))
+
+  - id: c6
+    type: challenge
+    title: "Bonus: a tally dictionary"
+    body: |
+      Dictionaries make great **counters**. Write `rain_tally(forecast)` that returns a dictionary
+      counting days in three groups:
+
+      - `"dry"`: precip chance under 30
+      - `"maybe"`: 30 to 60
+      - `"wet"`: over 60
+
+      For the 7-day forecast: `{"dry": 4, "maybe": 1, "wet": 2}`.
+
+      The counter pattern is `tally[group] = tally.get(group, 0) + 1`.
+    starter: |
+      forecast = [
+          {"date": "2026-11-18", "precip_chance": 10},
+          {"date": "2026-11-19", "precip_chance": 20},
+          {"date": "2026-11-20", "precip_chance": 70},
+          {"date": "2026-11-21", "precip_chance": 90},
+          {"date": "2026-11-22", "precip_chance": 30},
+          {"date": "2026-11-23", "precip_chance": 0},
+          {"date": "2026-11-24", "precip_chance": 10},
+      ]
+
+      # define rain_tally(forecast) here
+      #   1. start with an empty dictionary
+      #   2. loop over the days: pick the group ("dry", "maybe", or "wet") with if / elif / else
+      #   3. add 1 to that group's count
+      #   4. return the dictionary
+
+
+      # print rain_tally(forecast)
+
+    tests:
+      - name: Tallies the 7-day forecast
+        check: |
+          r = rain_tally(forecast)
+          assert r.get("dry") == 4 and r.get("maybe") == 1 and r.get("wet") == 2, f"Expected dry 4, maybe 1, wet 2, got {r}"
+      - name: Edges (30 and 60 are "maybe")
+        check: |
+          r = rain_tally([{"precip_chance": 30}, {"precip_chance": 60}, {"precip_chance": 61}])
+          assert r.get("maybe") == 2 and r.get("wet") == 1, f"Got {r}"
+    hints:
+      - Start with `tally = {}`. In the loop, decide the group with `if`/`elif`/`else`.
+      - '`tally[group] = tally.get(group, 0) + 1`'
+      - |
+        ```python
+        def rain_tally(forecast):
+            tally = {}
+            for day in forecast:
+                p = day["precip_chance"]
+                if p < 30:
+                    group = "dry"
+                elif p <= 60:
+                    group = "maybe"
+                else:
+                    group = "wet"
+                tally[group] = tally.get(group, 0) + 1
+            return tally
+        ```
+    solution: |
+      forecast = [
+          {"date": "2026-11-18", "precip_chance": 10},
+          {"date": "2026-11-19", "precip_chance": 20},
+          {"date": "2026-11-20", "precip_chance": 70},
+          {"date": "2026-11-21", "precip_chance": 90},
+          {"date": "2026-11-22", "precip_chance": 30},
+          {"date": "2026-11-23", "precip_chance": 0},
+          {"date": "2026-11-24", "precip_chance": 10},
+      ]
+
+      def rain_tally(forecast):
+          tally = {}
+          for day in forecast:
+              p = day["precip_chance"]
+              if p < 30:
+                  group = "dry"
+              elif p <= 60:
+                  group = "maybe"
+              else:
+                  group = "wet"
+              tally[group] = tally.get(group, 0) + 1
+          return tally
+
+      print(rain_tally(forecast))

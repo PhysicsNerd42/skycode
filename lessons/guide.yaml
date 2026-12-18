@@ -1,0 +1,522 @@
+# The Field Guide: a cheat sheet that fills in as lessons are finished.
+# Each entry unlocks when its `lesson` is done. Bodies are Markdown.
+- lesson: u0-l1
+  entries:
+    - title: print()
+      body: |
+        Shows text or numbers on the screen. Text goes in quotes.
+        ```python
+        print("Hello, atmosphere")
+        print(41)
+        ```
+    - title: Comments
+      body: |
+        Anything after `#` is a note for humans. Python skips it.
+        ```python
+        # {{station}} morning report
+        print("Fair")  # also fine at the end of a line
+        ```
+
+- lesson: u0-l2
+  entries:
+    - title: Numbers vs. text
+      body: |
+        `41` is a number (you can do math with it). `"41"` is text (a **string**).
+        `print(2 + 3)` shows `5`, but `print("2" + "3")` shows `23`.
+    - title: Math operators
+      body: |
+        `+` add, `-` subtract, `*` multiply, `/` divide, `**` power. Parentheses go first, like in
+        algebra: `(41 - 32) * 5 / 9`.
+
+- lesson: u1-l1
+  entries:
+    - title: Variables
+      body: |
+        A name that stores a value. Use lowercase words joined by `_`.
+        ```python
+        temp_f = 41
+        station = "{{station}}"
+        temp_f = temp_f + 3   # update it
+        ```
+
+- lesson: u1-l2
+  entries:
+    - title: Temperature conversions
+      body: |
+        **C = (F − 32) × 5/9**, **F = C × 9/5 + 32**, **K = C + 273.15**
+        ```python
+        temp_c = (temp_f - 32) * 5 / 9
+        ```
+    - title: round()
+      body: |
+        `round(x)` rounds to a whole number. `round(x, 1)` keeps 1 decimal place.
+        `round(5.0277, 1)` → `5.0`
+
+- lesson: u1-l3
+  entries:
+    - title: Wind speed conversions
+      body: |
+        **mph = knots × 1.15078**, **knots = mph ÷ 1.15078**, **m/s = knots × 0.514444**
+    - title: f-strings
+      body: |
+        Put `f` before the quotes, and any `{variable}` inside is filled in.
+        ```python
+        print(f"{station}: {temp_f}°F, wind {wind_kt} kt")
+        ```
+
+- lesson: u1-l4
+  entries:
+    - title: Pressure conversion
+      body: |
+        **hPa = inHg × 33.8639** (1 hPa = 1 mb). `29.92` inHg ≈ `1013.2` hPa.
+    - title: // and %
+      body: |
+        `17 // 5` is `3` (how many whole 5s fit). `17 % 5` is `2` (what's left over).
+    - title: Zulu → local time
+      body: |
+        **local hour = (Zulu hour − {{utc_offset}}) % 24** ({{tz_abbr}}). `%` wraps around midnight:
+        `(2 - {{utc_offset}}) % 24` is `{{local:2}}`, so 02Z is {{clock:2}} the day before.
+
+- lesson: u2-l1
+  entries:
+    - title: Functions
+      body: |
+        `def` makes a reusable tool. **Parameters** go in, `return` sends the answer back.
+        ```python
+        def f_to_c(temp_f):
+            return (temp_f - 32) * 5 / 9
+
+        print(f_to_c(41))
+        ```
+    - title: return vs. print
+      body: |
+        `return` hands a value back so other code can use it. `print` only shows it on screen.
+
+- lesson: u2-l2
+  entries:
+    - title: Wind chill
+      body: |
+        **WC = 35.74 + 0.6215·T − 35.75·V^0.16 + 0.4275·T·V^0.16** (T in °F, V in mph)
+        ```python
+        def wind_chill(temp_f, wind_mph):
+            v16 = wind_mph ** 0.16
+            return 35.74 + 0.6215 * temp_f - 35.75 * v16 + 0.4275 * temp_f * v16
+        ```
+    - title: Several parameters
+      body: |
+        Values go to parameters **in order**, or by name: `wind_chill(wind_mph=15, temp_f=20)`.
+
+- lesson: u2-l3
+  entries:
+    - title: import math
+      body: |
+        `import math` once at the top, then `math.log(x)`, `math.sqrt(x)`, `math.sin(x)`, `math.pi`.
+    - title: Dew point (Magnus formula)
+      body: |
+        **γ = ln(RH/100) + (b·T)/(c + T)**, then **Td = (c·γ)/(b − γ)**, with **b = 17.625**,
+        **c = 243.04**, and T in °C. (`math.log` is ln.)
+
+- lesson: u2-l4
+  entries:
+    - title: Default parameter values
+      body: |
+        A parameter with `=` has a default, used when you leave it out.
+        ```python
+        def kt_to_mph(kt, digits=1):
+            return round(kt * 1.15078, digits)
+
+        kt_to_mph(20)      # 23.0
+        kt_to_mph(20, 0)   # 23.0, rounded to a whole number
+        ```
+    - title: Cloud base
+      body: |
+        **cloud base (ft) ≈ (T − Td) / 4.4 × 1000** (T and Td in °F). Low cloud bases help tornadoes.
+
+- lesson: u3-l1
+  entries:
+    - title: Comparisons
+      body: |
+        `==` equal, `!=` not equal, `<`, `>`, `<=`, `>=`. Each gives `True` or `False`.
+        One `=` stores a value; two `==` compare.
+
+- lesson: u3-l2
+  entries:
+    - title: if / else
+      body: |
+        ```python
+        if temp_f <= 32:
+            print("Freezing")
+        else:
+            print("Above freezing")
+        ```
+        The colon and the indent (4 spaces) matter.
+
+- lesson: u3-l3
+  entries:
+    - title: elif
+      body: |
+        Checks top to bottom and runs only the **first** match.
+        ```python
+        if wind_mph > 200:
+            rating = "EF5"
+        elif wind_mph >= 166:
+            rating = "EF4"
+        else:
+            rating = "weaker"
+        ```
+    - title: The EF scale (mph)
+      body: |
+        EF0 65–85 · EF1 86–110 · EF2 111–135 · EF3 136–165 · EF4 166–200 · EF5 over 200
+
+- lesson: u3-l4
+  entries:
+    - title: and, or, not
+      body: |
+        `and`: both must be True. `or`: at least one. `not` flips True/False.
+        ```python
+        if tornado_seen and in_county:
+            print("Tornado Warning")
+        ```
+
+- lesson: u4-l1
+  entries:
+    - title: Lists
+      body: |
+        ```python
+        highs = [48, 52, 57, 61]
+        highs[0]          # 48 (counting starts at 0)
+        highs[-1]         # 61 (the last one)
+        highs.append(50)  # add to the end
+        len(highs)        # how many
+        ```
+
+- lesson: u4-l2
+  entries:
+    - title: for loops
+      body: |
+        Runs the indented code once for each item.
+        ```python
+        for t in highs:
+            print(t)
+        ```
+    - title: The accumulator pattern
+      body: |
+        Start a total before the loop, add inside, use it after.
+        ```python
+        total = 0
+        for t in highs:
+            total = total + t
+        average = total / len(highs)
+        ```
+        Shortcuts: `sum(highs)`, `max(highs)`, `min(highs)`.
+
+- lesson: u4-l3
+  entries:
+    - title: range()
+      body: |
+        `range(5)` is 0, 1, 2, 3, 4. `range(1, 5)` is 1, 2, 3, 4 (the end is left out).
+        Use `range(1, len(data))` to compare each item with the one before: `data[i] - data[i - 1]`.
+
+- lesson: u4-l4
+  entries:
+    - title: while loops
+      body: |
+        Repeats **while** a condition is True. Make sure something changes, or it never stops!
+        ```python
+        height = 0
+        while height < 10000:
+            height = height + 1000
+        ```
+        `break` jumps out of a loop early.
+
+- lesson: u5-l1
+  entries:
+    - title: Indexing and slicing text
+      body: |
+        ```python
+        metar = "{{station}} 181754Z 31015G25KT"
+        metar[0]      # "K"
+        metar[0:4]    # "{{station}}" (positions 0 to 3)
+        metar[5:7]    # "18"
+        ```
+
+- lesson: u5-l2
+  entries:
+    - title: split() and string methods
+      body: |
+        `metar.split()` breaks text at spaces into a list.
+        Also: `.upper()`, `.lower()`, `.strip()`, `.replace("a", "b")`, `.startswith("K")`,
+        `.endswith("KT")`, and `"KT" in group`.
+
+- lesson: u5-l3
+  entries:
+    - title: Finding things in text
+      body: |
+        `text.find("G")` gives the position of `"G"`, or `-1` if it isn't there.
+        `int("15")` turns text digits into a number.
+    - title: None
+      body: |
+        `None` means "nothing here", like a wind with no gusts. Check it with `if gust is None:`.
+
+- lesson: u5-l4
+  entries:
+    - title: Splitting with a separator
+      body: |
+        `"05/M01".split("/")` gives `["05", "M01"]`. In a METAR, `M` means minus.
+    - title: Number formatting
+      body: |
+        In an f-string: `{x:.1f}` one decimal, `{x:.0f}` none, `{p:.0%}` as a percent,
+        `{n:4}` padded to 4 spaces wide.
+
+- lesson: u6-l1
+  entries:
+    - title: Degrees and radians
+      body: |
+        `math.sin` and `math.cos` want **radians**: `math.radians(deg)` converts;
+        `math.degrees(rad)` goes back. 180° = π radians.
+    - title: Degrees → compass point
+      body: |
+        ```python
+        points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+        points[round(deg / 45) % 8]
+        ```
+
+- lesson: u6-l2
+  entries:
+    - title: Wind components u and v
+      body: |
+        **u = −s · sin θ**, **v = −s · cos θ** (s = speed, θ = direction the wind comes **from**).
+        u is east-west (+ toward the east), v is north-south (+ toward the north).
+    - title: Returning two values
+      body: |
+        `return u, v` sends back a **tuple**; catch both with `u, v = components(270, 20)`.
+
+- lesson: u6-l3
+  entries:
+    - title: Back to speed and direction
+      body: |
+        **speed = √(u² + v²)**, **direction = degrees(atan2(−u, −v)) % 360**
+
+- lesson: u6-l4
+  entries:
+    - title: Bulk wind shear
+      body: |
+        Shear is the **vector difference** between two levels: subtract their u's and v's,
+        then take the speed of the difference. **40+ kt** of 0–6 km shear favors supercells;
+        **20+ kt** of 0–1 km shear boosts tornado potential.
+
+- lesson: u7-l1
+  entries:
+    - title: Dictionaries
+      body: |
+        Labeled data: **key → value**.
+        ```python
+        ob = {"station": "{{station}}", "temp_f": 41}
+        ob["temp_f"]              # 41
+        ob["wind_kt"] = 15        # add or change
+        ob.get("gust_kt", 0)      # 0 if the key is missing
+        ```
+
+- lesson: u7-l2
+  entries:
+    - title: Looping over dicts and lists of dicts
+      body: |
+        ```python
+        for key, value in ob.items():
+            print(key, value)
+
+        for station in stations:          # a list of dicts
+            print(station["id"], station["temp_f"])
+        ```
+
+- lesson: u7-l3
+  entries:
+    - title: JSON
+      body: |
+        Text that looks like Python dicts and lists. `json.loads(text)` turns it into Python data;
+        dig in step by step: `data["features"][0]["properties"]["event"]`.
+
+- lesson: u7-l4
+  entries:
+    - title: Calling an API
+      body: |
+        ```python
+        import requests
+
+        r = requests.get("http://mockapi:8001/current/{{station}}")
+        data = r.json()
+        ```
+        Add `params={...}` for the options after the `?`, and `timeout=10` so it can't hang.
+
+- lesson: u8-l1
+  entries:
+    - title: A line graph
+      body: |
+        ```python
+        import matplotlib.pyplot as plt
+
+        plt.plot(hours, temps, marker="o")
+        plt.title("{{station}} temperature")
+        plt.xlabel("Hour")
+        plt.ylabel("°F")
+        plt.show()
+        ```
+
+- lesson: u8-l2
+  entries:
+    - title: Several lines and a legend
+      body: |
+        Give each `plt.plot(...)` a `label="..."`, then call `plt.legend()`.
+        Style with `color="red"`, `linestyle="--"`, `linewidth=2`, `marker="o"`.
+
+- lesson: u8-l3
+  entries:
+    - title: Bar charts and scatter plots
+      body: |
+        `plt.bar(names, values)` for categories, `plt.scatter(x, y)` for dots with no lines.
+
+- lesson: u8-l4
+  entries:
+    - title: Hodographs
+      body: |
+        Plot each level's wind as a point (u, v) and connect them. `plt.axis("equal")` keeps the
+        circles round, and `plt.axhline(0)` / `plt.axvline(0)` draw the crosshair.
+
+- lesson: u9-l1
+  entries:
+    - title: DataFrames
+      body: |
+        ```python
+        import pandas as pd
+
+        df = pd.read_csv("ok_tornadoes.csv")
+        len(df)          # rows
+        df.columns       # column names
+        df.head()        # first 5 rows
+        df["magnitude"]  # one column (a Series)
+        df["magnitude"].mean()
+        ```
+
+- lesson: u9-l2
+  entries:
+    - title: Filtering rows
+      body: |
+        ```python
+        strong = df[df["magnitude"] >= 3]
+        both = df[(df["magnitude"] >= 2) & (df["year"] >= 2010)]
+        ```
+        `&` and, `|` or, `~` not, and **parentheses around each condition**.
+    - title: Sorting
+      body: |
+        `df.sort_values("fatalities", ascending=False).iloc[0]` is the row with the most.
+
+- lesson: u9-l3
+  entries:
+    - title: groupby
+      body: |
+        ```python
+        df.groupby("month").size()                  # count per month
+        df.groupby("year")["fatalities"].sum()      # math per group
+        ```
+        `.idxmax()` gives the **label** of the biggest; `.max()` gives the value.
+    - title: New columns
+      body: |
+        `df["decade"] = df["year"] // 10 * 10` works row by row.
+
+- lesson: u9-l4
+  entries:
+    - title: Haversine distance
+      body: |
+        **a = sin²(Δφ/2) + cos φ₁ · cos φ₂ · sin²(Δλ/2)**, **d = 2R · asin(√a)**,
+        with latitudes/longitudes in radians and **R = 3958.8 mi**.
+
+- lesson: u9-l5
+  entries:
+    - title: Files
+      body: |
+        ```python
+        with open("report.txt", "w") as f:   # "w" replaces, "a" adds to the end
+            f.write("{{station}} report\n")
+
+        with open("report.txt") as f:
+            text = f.read()
+        ```
+        `df.to_csv("out.csv", index=False)` and `plt.savefig("chart.png")` save your work.
+
+- lesson: u10-l1
+  entries:
+    - title: main() and __name__
+      body: |
+        ```python
+        def main():
+            ...
+
+        if __name__ == "__main__":
+            main()
+        ```
+        The program runs `main()` when you run the file, but not when another file imports it.
+
+- lesson: u10-l2
+  entries:
+    - title: try / except
+      body: |
+        ```python
+        try:
+            r = requests.get(url, timeout=10)
+            r.raise_for_status()
+        except requests.RequestException as e:
+            print("Couldn't download:", e)
+        ```
+        Catch only the errors you expect, not everything.
+
+- lesson: u11-l2
+  entries:
+    - title: Terminal commands for a project
+      body: |
+        ```
+        python -m venv .venv
+        source .venv/bin/activate        (Windows: .venv\Scripts\activate)
+        pip install -r requirements.txt
+        python my_program.py
+        ```
+
+- lesson: u12-l1
+  entries:
+    - title: Probability from True/False
+      body: |
+        **P = (days it happened) ÷ (all days)**. `df["rained"].mean()` does exactly that,
+        because True counts as 1.
+    - title: Day-of-year windows (with New Year wrap)
+      body: |
+        ```python
+        d = (df["doy"] - doy) % 365
+        near = df[(d <= window) | (d >= 365 - window)]
+        ```
+
+- lesson: u12-l2
+  entries:
+    - title: Analogs
+      body: |
+        Past mornings within a **tolerance** of today: `(df["x"] - today_x).abs() <= tol` for each
+        reading, joined with `&`. Trust them only if there are enough (at least 10).
+
+- lesson: u12-l3
+  entries:
+    - title: Ensemble probability
+      body: |
+        **P = (members that do it) ÷ (all members)**. Loop over keys with
+        `key.startswith("precipitation")` and test each member's total.
+
+- lesson: u12-l4
+  entries:
+    - title: Weighted average and NWS rounding
+      body: |
+        **P = w₁·P₁ + w₂·P₂ + w₃·P₃** (weights add to 1). Round to 10%: `round(p * 10) / 10`.
+        Words: under 20% dry · 20% slight chance · 30–50% chance · 60–70% likely · 80%+ rain.
+
+- lesson: u12-l5
+  entries:
+    - title: Brier score and skill
+      body: |
+        **BS = (1/N) · Σ (p − o)²** (o = 1 if it happened, 0 if not; lower is better).
+        **Skill = 1 − BS_you ÷ BS_clim** (above 0 means you beat climatology).

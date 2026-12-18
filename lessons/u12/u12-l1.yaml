@@ -1,0 +1,249 @@
+title: "Climatology: The Forecast to Beat"
+summary: Thirty years of real New York mornings, and the simplest honest rain forecast there is.
+minutes: 9
+cards:
+  - id: c1
+    type: hook
+    emoji: 📅
+    title: Your first real forecast
+    body: |
+      So far you've **read** forecasts that other people's computers made. In this unit you'll **make
+      your own**, for one question forecasters answer every single day:
+
+      > What's the chance of **measurable rain** (0.01 inch or more) at New York's LaGuardia Airport (KLGA) between **7 AM and 7 PM**
+      > today?
+
+      That's exactly how the National Weather Service defines its "chance of rain" (the **probability of
+      precipitation**, or **PoP**).
+
+      You'll build the answer in layers: history, look-alike days, and model runs. Then you'll **score**
+      your forecasts against what really happened. The first layer is the forecast every meteorologist
+      has to beat: **climatology**.
+
+  - id: c2
+    type: concept
+    title: "Meet lga_days.csv"
+    body: |
+      This file holds **30 years of real LaGuardia weather** (1996 to 2025), one row per day, built from the
+      airport's hourly METARs.
+
+      | Column | Meaning |
+      |---|---|
+      | `date`, `year`, `month` | the day |
+      | `doy` | **day of year**: Jan 1 is 1, Feb 1 is 32, Dec 31 is 365 (366 in leap years) |
+      | `temp_f`, `dewpt_f` | temperature and dew point at **12Z** (7 AM EST), °F |
+      | `pressure_mb` | pressure at 12Z, in millibars |
+      | `pres_change_3h` | how much the pressure changed from 09Z to 12Z (negative = falling) |
+      | `wind_kt` | wind speed at 12Z, knots |
+      | `precip_in` | rain (melted snow counts too) from 12Z to 00Z, inches |
+      | `rained` | **True** if `precip_in` was 0.01 or more, otherwise **False** |
+      | `high_f` | the day's high, °F |
+
+      Remember Zulu time from Unit 1? **12Z** is noon in London, which is 7 AM in New York in winter.
+      Weather stations around the world all report at the same Zulu times.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      print(len(df), "days")
+      print(df.head())
+
+  - id: c3
+    type: concept
+    title: True counts as 1
+    body: |
+      A probability is just a fraction:
+
+      **P(rain) = (number of days it rained) ÷ (number of days)**
+
+      In Python, `True` acts like **1** and `False` like **0** when you do math. So:
+
+      - `df["rained"].sum()` adds up the 1s, which counts the rainy days
+      - `df["rained"].mean()` is the sum divided by the count, which **is** the probability
+
+      Over all 30 years, it rained on about 22% of days between 7 AM and 7 PM.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      rainy = df["rained"].sum()
+      print(rainy, "rainy days out of", len(df))
+      print("by hand:", rainy / len(df))
+      print("mean():", df["rained"].mean())
+
+  - id: c4
+    type: predict
+    title: Four days
+    body: What does this print?
+    code: |
+      import pandas as pd
+
+      days = pd.Series([True, False, True, True])
+      print(days.mean())
+    choices: ["0.75", "3", "True", "0.25"]
+    answer: 0
+    explain: |
+      Three `True`s count as 1 + 1 + 1 = 3, and there are 4 days. 3 ÷ 4 = **0.75**: it rained on 75% of
+      them.
+
+  - id: c5
+    type: concept
+    title: Days near today
+    body: |
+      22% is the rain chance for a random day of the year. A forecaster wants the rain chance for days
+      **like today**, and the simplest "like today" is **the same time of year**.
+
+      November 18 is day **322**. The days within **7 days** of it (day 315 through day 329) are the ones where
+
+      **| doy − 322 | ≤ 7**
+
+      `| |` means **absolute value**: how far apart, ignoring the sign. In pandas, `.abs()` does that to a
+      whole column at once. Day 318 is 4 days away, day 326 is 4 days away, and both count.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      near = df[(df["doy"] - 322).abs() <= 7]
+      print(len(near), "days from mid-to-late November")
+      print("rain chance:", near["rained"].mean())
+
+  - id: c6
+    type: write
+    title: The climatology forecast
+    body: |
+      Write two functions:
+
+      - `season(df, doy, window)` returns only the rows whose `doy` is within `window` days of `doy`
+        (**| doy − today's doy | ≤ window**)
+      - `clim_probability(df, doy, window=7)` returns the chance of rain for those days (a number from
+        0 to 1). Use `season` inside it.
+
+      Then print the climatology forecast for November 18 (day 322).
+    starter: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+
+      # season: keep the rows whose doy is within window days of doy, and return them
+
+
+      # clim_probability: get the season's rows, then return the mean of their "rained" column
+
+
+      # print the forecast for day 322
+
+    tests:
+      - name: season(df, 322, 7) has the 443 mid-November days
+        check: |
+          s = season(df, 322, 7)
+          assert len(s) == 443, f"season(df, 322, 7) should have 443 rows, got {len(s)}"
+          assert s["doy"].min() == 315 and s["doy"].max() == 329, "It should keep days 315 through 329."
+      - name: clim_probability(df, 322) ≈ 0.203
+        check: |
+          p = clim_probability(df, 322)
+          assert approx(p, 0.2032, 0.001), f"Expected about 0.203, got {p}"
+      - name: Early July (day 182) ≈ 0.213
+        check: |
+          p = clim_probability(df, 182)
+          assert approx(p, 0.2127, 0.001), f"Expected about 0.213 for day 182, got {p}"
+      - name: A wider window works too
+        check: |
+          assert len(season(df, 182, 3)) < len(season(df, 182, 10)), "A bigger window should keep more days."
+    hints:
+      - "`season` is one filter: `df[ ... <= window]`, with `(df[\"doy\"] - doy).abs()` inside."
+      - "`clim_probability` can be two lines: `days = season(df, doy, window)`, then return the mean of `days[\"rained\"]`."
+      - |
+        ```python
+        def season(df, doy, window):
+            return df[(df["doy"] - doy).abs() <= ____]
+
+        def clim_probability(df, doy, window=7):
+            days = season(df, doy, window)
+            return days["rained"].____()
+        ```
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+
+      def season(df, doy, window):
+          return df[(df["doy"] - doy).abs() <= window]
+
+      def clim_probability(df, doy, window=7):
+          days = season(df, doy, window)
+          return days["rained"].mean()
+
+      print(clim_probability(df, 322))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: around New Year"
+    body: |
+      Your `season` has a bug near New Year. For **January 3** (day 3), the days within 7 days should
+      include **December 27 through 31** (days 361 to 365). But |361 − 3| = 358, so they're left out!
+
+      Days of the year go around in a **circle**, like hours on a clock. Remember `-3 % 24 == 21` from
+      Unit 1? "3 hours before midnight is 21:00." The same trick works with 365 days:
+
+      **d = (doy − today's doy) % 365**
+
+      `d` is "how many days **after** today, going around the circle":
+
+      | Row's day | doy − 3 | % 365 | Meaning |
+      |---|---|---|---|
+      | Jan 8 (8) | 5 | **5** | 5 days after: keep |
+      | Jan 20 (20) | 17 | **17** | 17 days after: too far |
+      | Dec 30 (364) | 361 | **361** | 361 days after = **4 days before**: keep |
+      | Dec 1 (335) | 332 | **332** | 33 days before: too far |
+
+      So a day is within `window` days if **d ≤ window** (just after) **or d ≥ 365 − window** (just
+      before).
+
+      Write `season_wrap(df, doy, window)` that keeps those rows. (Use `|` for "or", with each side in
+      parentheses.) Print how many rows it keeps for day 3, and the rain chance.
+    starter: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+
+      # season_wrap:
+      #   1. work out d for every row (a whole column at once)
+      #   2. return the rows where d is at most window, or at least 365 - window
+
+
+      # print how many rows season_wrap(df, 3, 7) keeps, and their rain chance
+
+    tests:
+      - name: Day 3 keeps late December (455 rows)
+        check: |
+          s = season_wrap(df, 3, 7)
+          assert len(s) == 455, f"season_wrap(df, 3, 7) should keep 455 rows, got {len(s)}"
+          assert 365 in list(s["doy"]) and 361 in list(s["doy"]), "Late December (days 361-365) should be included."
+      - name: Day 360 keeps early January
+        check: |
+          s = season_wrap(df, 360, 7)
+          assert len(s) == 453 and 2 in list(s["doy"]), f"season_wrap(df, 360, 7) should keep 453 rows including Jan 2, got {len(s)}"
+      - name: Mid-year still works
+        check: |
+          assert len(season_wrap(df, 322, 7)) == 443, "Day 322 should still keep 443 rows."
+    hints:
+      - "`d = (df[\"doy\"] - doy) % 365` makes the whole column of d values."
+      - "Then filter with `(d <= window) | (d >= 365 - window)`."
+      - |
+        ```python
+        def season_wrap(df, doy, window):
+            d = (df["doy"] - doy) % 365
+            return df[(d <= ____) | (d >= ____)]
+        ```
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+
+      def season_wrap(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      jan = season_wrap(df, 3, 7)
+      print(len(jan), "days")
+      print(jan["rained"].mean())

@@ -1,0 +1,318 @@
+title: "Many Futures: Ensemble Forecasts"
+summary: Run the weather 31 times, count how many runs get rain, and that's a probability.
+minutes: 10
+cards:
+  - id: c1
+    type: hook
+    emoji: 🦋
+    title: The butterfly effect
+    body: |
+      In 1961, meteorologist **Edward Lorenz** re-ran a weather simulation, typing in a number rounded
+      from 0.506127 to 0.506. The tiny change gave a **completely different** forecast a few weeks later.
+      The atmosphere is **chaotic**: small errors in the starting point grow.
+
+      Nobody can measure the whole atmosphere perfectly, so forecast centers run their model **many
+      times**, each from a slightly different starting point. The set of runs is an **ensemble**, and
+      each run is a **member**.
+
+      If 22 of 31 members bring rain to {{station}}, that's a 22 ÷ 31 ≈ **71%** chance. This is how the
+      probabilities on weather apps are made.
+
+  - id: c2
+    type: concept
+    title: 31 runs in one JSON
+    body: |
+      The practice API has an ensemble for {{station}} at `http://mockapi:8001/ensemble/{{station}}`. It's shaped
+      **exactly** like Open-Meteo's real ensemble API (you'll use the real one in the project).
+
+      Inside `data["hourly"]` there's a `time` list and one **list per member**:
+
+      - `precipitation` (the "control" run) and `precipitation_member01` … `precipitation_member30`:
+        rain in each hour, inches
+      - `temperature_2m` and `temperature_2m_member01` … `_member30`: temperature, °F
+
+      To find all the rain members, loop over the keys and keep the ones that **start with**
+      `"precipitation"`. `.startswith()` is a string tool, like the ones you used to decode METARs.
+    code: |
+      import requests
+
+      data = requests.get("http://mockapi:8001/ensemble/{{station}}").json()
+      hourly = data["hourly"]
+
+      rain_keys = []
+      for key in hourly:
+          if key.startswith("precipitation"):
+              rain_keys.append(key)
+      print(len(rain_keys), "rain members")
+      print(rain_keys[:3], "...", rain_keys[-1])
+      print(len(hourly["time"]), "hours, starting", hourly["time"][0])
+
+  - id: c3
+    type: concept
+    title: Picking out the daytime hours
+    body: |
+      The times are in **Zulu** (UTC), starting at **00Z** on November 18. Each rain value is the rain
+      that fell in the **hour ending** at that time, so:
+
+      | Position | Time | Rain from… |
+      |---|---|---|
+      | 13 | 13:00Z | 12Z to 13Z (starting at {{clock:12}}) |
+      | … | … | … |
+      | 24 | 00:00Z on the 19th | 23Z to 00Z (ending at {{clock:0}}) |
+
+      The daytime hours are positions **13 through 24**. A slice leaves out its end, so that's
+      `values[13:25]`. Add them up with `sum()` to get one member's daytime rain.
+    code: |
+      import requests
+
+      hourly = requests.get("http://mockapi:8001/ensemble/{{station}}").json()["hourly"]
+      print("first:", hourly["time"][13], " last:", hourly["time"][24])
+
+      day = hourly["precipitation_member01"][13:25]
+      print(day)
+      print("member 01 daytime rain:", round(sum(day), 2), "inches")
+
+  - id: c4
+    type: predict
+    title: Four members
+    body: Here's a tiny ensemble with 4 members (2 hours each). What does this print?
+    code: |
+      members = {"m1": [0.0, 0.02], "m2": [0.0, 0.0], "m3": [0.05, 0.10], "m4": [0.01, 0.0]}
+
+      wet = 0
+      for key in members:
+          if sum(members[key]) >= 0.01:
+              wet = wet + 1
+      print(wet / len(members))
+    choices: ["0.75", "0.5", "3", "0.25"]
+    answer: 0
+    explain: |
+      m1 (0.02), m3 (0.15), and m4 (0.01, exactly the threshold, and `>=` includes it) are wet. Only m2
+      is dry. 3 ÷ 4 = **0.75**.
+
+  - id: c5
+    type: write
+    title: The ensemble forecast
+    body: |
+      Write `ensemble_pop(data, threshold=0.01)`. For every member whose key starts with
+      `"precipitation"`:
+
+      1. add up its rain for positions 13 through 24
+      2. count it as **wet** if that total is at least `threshold`
+
+      Return **P(rain) = wet members ÷ all members**.
+
+      Print the result for the practice ensemble (about 0.71). Then try `threshold=0.25`: how likely is a
+      **soaking** (a quarter inch or more)?
+    starter: |
+      import requests
+
+      data = requests.get("http://mockapi:8001/ensemble/{{station}}").json()
+
+      # ensemble_pop(data, threshold=0.01):
+      #   1. start counters for wet members and all members at 0
+      #   2. loop over the keys in data["hourly"], skipping any that don't start with "precipitation"
+      #   3. count every rain member; also count it as wet if its daytime total reaches the threshold
+      #   4. return wet / all
+
+
+      # print the chance of 0.01" or more, and of 0.25" or more
+
+    tests:
+      - name: Practice ensemble → 22 of 31 ≈ 0.71
+        check: |
+          assert approx(ensemble_pop(data), 22 / 31, 0.001), f"Expected 22/31 ≈ 0.710, got {ensemble_pop(data)}"
+      - name: threshold=0.25 → 7 of 31
+        check: |
+          assert approx(ensemble_pop(data, 0.25), 7 / 31, 0.001), f"Expected 7/31 ≈ 0.226, got {ensemble_pop(data, 0.25)}"
+      - name: Uses only daytime hours, and skips the temperature lists
+        check: |
+          z = [0.0] * 30
+          tiny = {"hourly": {"time": ["t"] * 30, "precipitation": z,
+                             "precipitation_member01": [0.0] * 13 + [0.02] + [0.0] * 16,
+                             "precipitation_member02": [0.5] * 13 + [0.0] * 17,
+                             "temperature_2m": [50.0] * 30}}
+          assert approx(ensemble_pop(tiny), 1 / 3, 0.001), "Member 01 has 0.02 in at 13:00 (wet). Member 02's rain is all before 13:00 (dry). The control is dry. That's 1 of 3."
+    hints:
+      - "Use two counters, `wet = 0` and `total = 0`, and `for key in data[\"hourly\"]:` with `if key.startswith(\"precipitation\"):` inside."
+      - "Inside the `if`: `total = total + 1`, then `if sum(data[\"hourly\"][key][13:25]) >= threshold:` add 1 to `wet`."
+      - |
+        ```python
+        def ensemble_pop(data, threshold=0.01):
+            hourly = data["hourly"]
+            wet = 0
+            total = 0
+            for key in hourly:
+                if key.startswith(____):
+                    total = total + 1
+                    if sum(hourly[key][____]) >= threshold:
+                        wet = wet + 1
+            return ____
+        ```
+    solution: |
+      import requests
+
+      data = requests.get("http://mockapi:8001/ensemble/{{station}}").json()
+
+      def ensemble_pop(data, threshold=0.01):
+          hourly = data["hourly"]
+          wet = 0
+          total = 0
+          for key in hourly:
+              if key.startswith("precipitation"):
+                  total = total + 1
+                  if sum(hourly[key][13:25]) >= threshold:
+                      wet = wet + 1
+          return wet / total
+
+      print(f"Rain: {ensemble_pop(data):.0%}")
+      print(f"A soaking: {ensemble_pop(data, 0.25):.0%}")
+
+  - id: c6
+    type: write
+    title: How warm?
+    body: |
+      Ensembles also tell you how **sure** a forecast is. If every member's high is within 1°F, you can
+      say "high of 52" with confidence. If they spread out over 10°F, an honest forecast gives a range.
+
+      Write `high_range(data)` that:
+
+      1. finds each **temperature** member's high (the biggest value in positions 13 through 24)
+      2. sorts the highs
+      3. returns three values: the **lowest** high, the **middle** one (the median, at position
+         `len(highs) // 2` of the sorted list), and the **highest**
+
+      Print it like `High 47–58°F, most likely 52°F`.
+    starter: |
+      import requests
+
+      data = requests.get("http://mockapi:8001/ensemble/{{station}}").json()
+
+      # high_range(data):
+      #   1. make an empty list of highs
+      #   2. for each key that starts with "temperature", add the max of its positions 13-24
+      #   3. sort the list, then return the first, the middle, and the last
+
+
+      # print the range and the most likely high
+
+    tests:
+      - name: high_range → (47.2, 52.1, 57.8)
+        check: |
+          lo, mid, hi = high_range(data)
+          assert (lo, mid, hi) == (47.2, 52.1, 57.8), f"Expected (47.2, 52.1, 57.8), got {(lo, mid, hi)}"
+      - name: Prints the range
+        check: |
+          assert "47" in output and "58" in output and "52" in output, "Print the low end, high end, and most likely high."
+    hints:
+      - "`highs = []`, then in the loop: `if key.startswith(\"temperature\"):` → `highs.append(max(hourly[key][13:25]))`."
+      - "After the loop, `highs.sort()` (or `highs = sorted(highs)`). The middle is `highs[len(highs) // 2]`."
+      - |
+        ```python
+        def high_range(data):
+            hourly = data["hourly"]
+            highs = []
+            for key in hourly:
+                if key.startswith("temperature"):
+                    highs.append(____)
+            highs.sort()
+            return highs[0], highs[____], highs[-1]
+        ```
+    solution: |
+      import requests
+
+      data = requests.get("http://mockapi:8001/ensemble/{{station}}").json()
+
+      def high_range(data):
+          hourly = data["hourly"]
+          highs = []
+          for key in hourly:
+              if key.startswith("temperature"):
+                  highs.append(max(hourly[key][13:25]))
+          highs.sort()
+          return highs[0], highs[len(highs) // 2], highs[-1]
+
+      lo, mid, hi = high_range(data)
+      print(f"High {lo:.0f}–{hi:.0f}°F, most likely {mid:.0f}°F")
+
+  - id: c7
+    type: challenge
+    title: "Bonus: a spaghetti plot"
+    body: |
+      Forecasters draw every member on one chart. The tangle of lines is called a **spaghetti plot**:
+      where the strands stay together, the forecast is confident, and where they fan out, it isn't.
+
+      Plot **every temperature member** over all 48 hours as a thin gray line (`color="gray"`,
+      `linewidth=0.8`). Then plot the **ensemble mean** (the average of all members at each hour) as a
+      thick line with `label="Ensemble mean"`. Add a title, axis labels, and a legend.
+
+      **mean at hour h = (sum of every member's value at h) ÷ (number of members)**
+    starter: |
+      import requests
+      import matplotlib.pyplot as plt
+
+      hourly = requests.get("http://mockapi:8001/ensemble/{{station}}").json()["hourly"]
+      hours = list(range(48))
+
+      # 1. collect every temperature member's list (keys starting with "temperature")
+      # 2. plot each one in thin gray
+      # 3. work out the mean at each hour, and plot it thick, with a label
+      # 4. title, axis labels, legend, show
+
+    tests:
+      - name: All 31 members plus the mean
+        check: |
+          assert plots, "Make a chart, and call plt.show()."
+          ax = plots[-1]["axes"][0]
+          assert len(ax["lines"]) >= 32, f"Expected at least 32 lines (31 members + the mean), got {len(ax['lines'])}"
+      - name: The mean is labeled, and the chart has a legend
+        check: |
+          ax = plots[-1]["axes"][0]
+          means = [ln for ln in ax["lines"] if "mean" in (ln["label"] or "").lower()]
+          assert means, 'Give the mean line label="Ensemble mean".'
+          assert approx(means[0]["y"][15], sum(hourly[k][15] for k in hourly if k.startswith("temperature")) / 31, 0.05), "Check the mean: at each hour, add up all 31 members and divide by 31."
+          assert ax["legend"], "Add plt.legend()."
+          assert ax["title"] and ax["xlabel"] and ax["ylabel"], "Add a title and axis labels."
+    hints:
+      - "`members = [hourly[k] for k in hourly if k.startswith(\"temperature\")]` gives a list of 31 lists. Or build it with a for loop and append."
+      - "For the mean: `for h in hours:` add up `m[h]` for every `m` in members, divide by `len(members)`, and append it to a `mean` list."
+      - |
+        ```python
+        for m in members:
+            plt.plot(hours, m, color="gray", linewidth=0.8)
+        mean = []
+        for h in hours:
+            total = 0
+            for m in members:
+                total = total + m[h]
+            mean.append(total / ____)
+        plt.plot(hours, mean, color="red", linewidth=3, label="Ensemble mean")
+        ```
+    solution: |
+      import requests
+      import matplotlib.pyplot as plt
+
+      hourly = requests.get("http://mockapi:8001/ensemble/{{station}}").json()["hourly"]
+      hours = list(range(48))
+
+      members = []
+      for key in hourly:
+          if key.startswith("temperature"):
+              members.append(hourly[key])
+
+      for m in members:
+          plt.plot(hours, m, color="gray", linewidth=0.8)
+
+      mean = []
+      for h in hours:
+          total = 0
+          for m in members:
+              total = total + m[h]
+          mean.append(total / len(members))
+      plt.plot(hours, mean, color="red", linewidth=3, label="Ensemble mean")
+
+      plt.title("{{station}} temperature: 31 ensemble members")
+      plt.xlabel("Hours after 00Z Nov 18")
+      plt.ylabel("Temperature (°F)")
+      plt.legend()
+      plt.show()

@@ -1,0 +1,93 @@
+# The curriculum, in order. Each lesson id maps to lessons/<unit id>/<lesson id>.yaml
+units:
+  - id: u0
+    title: First Contact
+    emoji: 📡
+    blurb: Run your first Python and make the computer talk weather.
+    badge: { name: Signal Acquired, emoji: 📡 }
+    lessons: [u0-l1, u0-l2]
+
+  - id: u1
+    title: Variables & Math
+    emoji: 🌡️
+    blurb: Store observations and convert between the units meteorologists actually use.
+    badge: { name: Unit Converter, emoji: 🌡️ }
+    lessons: [u1-l1, u1-l2, u1-l3, u1-l4]
+
+  - id: u2
+    title: Functions
+    emoji: 🧮
+    blurb: Package real meteorology formulas (wind chill, dew point, cloud base) into reusable tools.
+    badge: { name: Formula Forge, emoji: 🧮 }
+    lessons: [u2-l1, u2-l2, u2-l3, u2-l4, u2-project]
+
+  - id: u3
+    title: Decisions
+    emoji: ⚠️
+    blurb: if / elif / else. Build an EF-scale classifier and Watch-vs-Warning logic.
+    badge: { name: Warning Coordinator, emoji: ⚠️ }
+    lessons: [u3-l1, u3-l2, u3-l3, u3-l4, u3-project]
+
+  - id: u4
+    title: Lists & Loops
+    emoji: 🔁
+    blurb: A week of {{station}} highs, and spotting a rapidly falling barometer.
+    badge: { name: Data Cruncher, emoji: 🔁 }
+    lessons: [u4-l1, u4-l2, u4-l3, u4-l4, u4-project]
+
+  - id: u5
+    title: Strings
+    emoji: ✈️
+    blurb: Decode real METAR reports from {{station}} character by character.
+    badge: { name: METAR Decoder, emoji: ✈️ }
+    lessons: [u5-l1, u5-l2, u5-l3, u5-l4, u5-project]
+
+  - id: u6
+    title: Trig & Wind
+    optional: true
+    emoji: 🧭
+    blurb: Use sine and cosine to work with wind vectors, wind shear, and the ingredients that make supercells spin.
+    badge: { name: Shear Genius, emoji: 🧭 }
+    lessons: [u6-l1, u6-l2, u6-l3, u6-l4, u6-project]
+
+  - id: u7
+    title: JSON & APIs
+    emoji: 🛰️
+    blurb: Dictionaries, JSON, and APIs. Pull data from a practice API, then live from Open-Meteo.
+    badge: { name: Data Downlink, emoji: 🛰️ }
+    lessons: [u7-l1, u7-l2, u7-l3, u7-l4, u7-project]
+
+  - id: u8
+    title: Plotting
+    emoji: 📈
+    blurb: Graph temperature, pressure, and wind with matplotlib, all the way to hodographs and meteograms.
+    badge: { name: Chart Room, emoji: 📈 }
+    lessons: [u8-l1, u8-l2, u8-l3, u8-l4, u8-project]
+
+  - id: u9
+    title: Storm Data
+    emoji: 🌀
+    blurb: Analyze 75 years of real tornado records and hurricane tracks (Agnes, Lee, Ida) with pandas.
+    badge: { name: Storm Historian, emoji: 🌀 }
+    lessons: [u9-l1, u9-l2, u9-l3, u9-l4, u9-l5, u9-project]
+
+  - id: u10
+    title: Capstones
+    emoji: 🏆
+    blurb: Real program structure, handling errors, and the {{station}} Storm Desk, a live weather program you can take home.
+    badge: { name: Lead Forecaster, emoji: 🏆 }
+    lessons: [u10-l1, u10-l2, u10-capstone]
+
+  - id: u11
+    title: Beyond SkyCode
+    emoji: 🚀
+    blurb: Run your code on your own computer. The terminal, pip, virtual environments, and what's next.
+    badge: { name: Ready for Launch, emoji: 🚀 }
+    lessons: [u11-l1, u11-l2, u11-l3, u11-l4]
+
+  - id: u12
+    title: Forecast Lab
+    emoji: 🎲
+    blurb: Make your own rain forecast for {{station}} from 30 years of history and 31 model runs, then score it against what really happened.
+    badge: { name: Skill Score, emoji: 🎯 }
+    lessons: [u12-l1, u12-l2, u12-l3, u12-l4, u12-l5, u12-project]

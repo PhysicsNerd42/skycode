@@ -1,0 +1,350 @@
+kind: project
+title: METAR Decoder
+summary: "Putting it together: turn raw aviation weather reports into plain English."
+minutes: 25
+cards:
+  - id: c1
+    type: hook
+    emoji: 🛩️
+    title: "Mission: decode the wire"
+    body: |
+      A student pilot at {{station}} is about to fly, and they can't read METARs yet. Your mission: a
+      decoder that turns this
+
+      ```
+      {{station}} 041454Z 08012KT 2SM BKN008 OVC015 M02/M04 A2968 RMK AO2
+      ```
+
+      into this:
+
+      ```
+      {{station}}, day 04 at 14:54Z
+      Wind: From 80° at 12 kt
+      Visibility: 2 miles
+      Sky: broken at 800 ft, overcast at 1500 ft
+      Temperature: 28.4°F, dew point 24.8°F
+      Altimeter: 29.68 inHg
+      ```
+
+      You'll use slicing, `split()`, string methods, `.find()`, `int()`, loops, `if`/`elif`, and
+      f-string formatting.
+
+  - id: c2
+    type: project
+    title: Build the decoder
+    body: |
+      Three test reports are in the starter code. Write the helper functions, then `decode(metar)`,
+      which **prints** the full report.
+
+      **Tip:** everything after `RMK` is remarks, which you can ignore. `metar.split(" RMK")[0]`
+      gives just the part before it.
+
+      | METAR piece | Example | Means |
+      |---|---|---|
+      | Visibility | `10SM` | 10 statute miles |
+      | Sky | `FEW` `SCT` `BKN` `OVC` + 3 digits | few / scattered / broken / overcast, height in hundreds of ft |
+      | Clear | `CLR` or `SKC` | no clouds |
+      | Temp/dew | `M02/M04` | −2°C / −4°C |
+      | Altimeter | `A2968` | 29.68 inHg |
+    starter: |
+      # ============================================
+      #  METAR DECODER
+      # ============================================
+
+      home_ob = "{{station}} 181754Z 31015G25KT 10SM FEW050 05/M01 A2992 RMK AO2 SLP135"
+      plains = "{{far_station}} 181752Z 17022G34KT 10SM SCT028 BKN250 29/20 A2971 RMK AO2 SLP058"
+      snow = "{{station}} 041454Z 08012KT 2SM BKN008 OVC015 M02/M04 A2968 RMK AO2"
+
+
+      # ---- 1. Groups ----
+      # groups(metar) -> list of the groups BEFORE "RMK"
+
+
+
+      # ---- 2. Wind ----
+      # ✅ Already done: you wrote this in "Decoding the Wind".
+      def describe_wind(group):
+          if group == "00000KT":
+              return "Calm"
+          direction = int(group[0:3])
+          speed = int(group[3:5])
+          g = group.find("G")
+          if g == -1:
+              return f"From {direction}° at {speed} kt"
+          gust = int(group[g + 1:g + 3])
+          return f"From {direction}° at {speed} kt, gusting {gust} kt"
+
+
+
+      # ---- 3. Visibility ----
+      # visibility(metar) -> the visibility in miles as a number (10SM -> 10)
+
+
+
+      # ---- 4. Sky ----
+      # cover_name(code)  -> "few", "scattered", "broken", or "overcast"
+      # sky(metar)        -> "few at 5000 ft" or "broken at 800 ft, overcast at 1500 ft" or "clear"
+
+
+
+      # ---- 5. Temperature and pressure ----
+      # temp_f(metar)     -> temperature in °F (a number)
+      # dewpoint_f(metar) -> dew point in °F (a number)
+      # altimeter(metar)  -> altimeter in inHg (a number)
+      #   Hint: the temp/dew group is the one containing "/" (and not ending in "SM")
+
+
+
+      # ---- 6. The decoder ----
+      # decode(metar) -> PRINTS the full report (see the example in the mission brief)
+
+
+
+      # ---- 7. Decode all three ----
+
+    tests:
+      - name: groups stops at RMK
+        check: |
+          g = groups(home_ob)
+          assert g is not None and g[0] == "{{station}}" and g[-1] == "A2992", f"groups(home_ob) should end at A2992, got {g}"
+          assert "RMK" not in g and "SLP135" not in g, "Leave out RMK and everything after it."
+      - name: describe_wind handles gusts, no gusts, and calm
+        check: |
+          assert describe_wind("31015G25KT") == "From 310° at 15 kt, gusting 25 kt", f"Got {describe_wind('31015G25KT')!r}"
+          assert describe_wind("08012KT") == "From 80° at 12 kt", f"Got {describe_wind('08012KT')!r}"
+          assert describe_wind("00000KT") == "Calm", f"Got {describe_wind('00000KT')!r}"
+      - name: visibility and sky
+        check: |
+          assert visibility(home_ob) == 10 and visibility(snow) == 2, f"visibility should be 10 and 2, got {visibility(home_ob)!r} and {visibility(snow)!r}"
+          assert sky(home_ob) == "few at 5000 ft", f"sky(home_ob) returned {sky(home_ob)!r}"
+          assert sky(snow) == "broken at 800 ft, overcast at 1500 ft", f"sky(snow) returned {sky(snow)!r}"
+          assert sky("{{station}} 181754Z 00000KT 10SM CLR 05/M01 A2992") == "clear", "CLR should give 'clear'."
+      - name: Temperature, dew point, and altimeter
+        check: |
+          assert approx(temp_f(home_ob), 41.0) and approx(dewpoint_f(home_ob), 30.2), f"{{station}}: expected 41.0 / 30.2, got {temp_f(home_ob)} / {dewpoint_f(home_ob)}"
+          assert approx(temp_f(snow), 28.4) and approx(dewpoint_f(snow), 24.8), f"Snow: expected 28.4 / 24.8, got {temp_f(snow)} / {dewpoint_f(snow)}"
+          assert approx(altimeter(plains), 29.71, 0.001), f"altimeter(plains) should be 29.71, got {altimeter(plains)}"
+      - name: decode prints all three reports
+        check: |
+          for piece in ["{{far_station}}", "day 18", "17:54Z", "gusting 34 kt", "scattered at 2800 ft, broken at 25000 ft",
+                        "84.2", "68.0", "29.71", "overcast at 1500 ft", "28.4", "24.8", "29.68"]:
+              assert piece in output, f"I couldn't find {piece!r} in your decoded reports."
+      - name: Doesn't hard-code the answers
+        check: |
+          assert "def decode" in code, "Write a decode function."
+          assert "28.4" not in code and "84.2" not in code, "Calculate the temperatures instead of typing them in."
+    hints:
+      - |
+        Write and **Run** one function at a time with a quick print, like `print(sky(snow))`.
+        Most of them follow the same pattern: loop through `groups(metar)` and look for the group you
+        want with `.endswith()`, `.startswith()`, or `in`.
+      - |
+        `sky` can build a list of pieces like `"broken at 800 ft"`, then join them with
+        `", ".join(pieces)` (`.join` glues a list of strings together with that separator between
+        them). If the list is empty, return `"clear"`.
+      - |
+        ```python
+        def groups(metar):
+            return metar.split(" RMK")[0].split()
+
+        def visibility(metar):
+            for g in groups(metar):
+                if g.endswith("SM"):
+                    return int(g[:-2])
+
+        def temp_f(metar):
+            for g in groups(metar):
+                if "/" in g and not g.endswith("SM"):
+                    return int(g.split("/")[0].replace("M", "-")) * 9 / 5 + 32
+
+        def decode(metar):
+            g = groups(metar)
+            print(f"{g[0]}, day {g[1][0:2]} at {g[1][2:4]}:{g[1][4:6]}Z")
+            ...
+        ```
+    solution: |
+      # ============================================
+      #  METAR DECODER
+      # ============================================
+
+      home_ob = "{{station}} 181754Z 31015G25KT 10SM FEW050 05/M01 A2992 RMK AO2 SLP135"
+      plains = "{{far_station}} 181752Z 17022G34KT 10SM SCT028 BKN250 29/20 A2971 RMK AO2 SLP058"
+      snow = "{{station}} 041454Z 08012KT 2SM BKN008 OVC015 M02/M04 A2968 RMK AO2"
+
+
+      # ---- 1. Groups ----
+      def groups(metar):
+          return metar.split(" RMK")[0].split()
+
+
+      # ---- 2. Wind ----
+      def describe_wind(group):
+          if group == "00000KT":
+              return "Calm"
+          direction = int(group[0:3])
+          speed = int(group[3:5])
+          g = group.find("G")
+          if g == -1:
+              return f"From {direction}° at {speed} kt"
+          gust = int(group[g + 1:g + 3])
+          return f"From {direction}° at {speed} kt, gusting {gust} kt"
+
+
+      # ---- 3. Visibility ----
+      def visibility(metar):
+          for g in groups(metar):
+              if g.endswith("SM"):
+                  return int(g[:-2])
+
+
+      # ---- 4. Sky ----
+      def cover_name(code):
+          if code == "FEW":
+              return "few"
+          elif code == "SCT":
+              return "scattered"
+          elif code == "BKN":
+              return "broken"
+          elif code == "OVC":
+              return "overcast"
+          return code
+
+
+      def sky(metar):
+          pieces = []
+          for g in groups(metar):
+              code = g[0:3]
+              if code in ["FEW", "SCT", "BKN", "OVC"]:
+                  pieces.append(f"{cover_name(code)} at {int(g[3:6]) * 100} ft")
+          if len(pieces) == 0:
+              return "clear"
+          return ", ".join(pieces)
+
+
+      # ---- 5. Temperature and pressure ----
+      def temp_dew_group(metar):
+          for g in groups(metar):
+              if "/" in g and not g.endswith("SM"):
+                  return g
+
+
+      def c_text_to_f(text):
+          return int(text.replace("M", "-")) * 9 / 5 + 32
+
+
+      def temp_f(metar):
+          return c_text_to_f(temp_dew_group(metar).split("/")[0])
+
+
+      def dewpoint_f(metar):
+          return c_text_to_f(temp_dew_group(metar).split("/")[1])
+
+
+      def altimeter(metar):
+          for g in groups(metar):
+              if g.startswith("A") and len(g) == 5:
+                  return int(g[1:]) / 100
+
+
+      # ---- 6. The decoder ----
+      def decode(metar):
+          g = groups(metar)
+          wind = ""
+          for group in g:
+              if group.endswith("KT"):
+                  wind = describe_wind(group)
+          print(f"{g[0]}, day {g[1][0:2]} at {g[1][2:4]}:{g[1][4:6]}Z")
+          print(f"Wind: {wind}")
+          print(f"Visibility: {visibility(metar)} miles")
+          print(f"Sky: {sky(metar)}")
+          print(f"Temperature: {temp_f(metar):.1f}°F, dew point {dewpoint_f(metar):.1f}°F")
+          print(f"Altimeter: {altimeter(metar):.2f} inHg")
+          print()
+
+
+      # ---- 7. Decode all three ----
+      decode(home_ob)
+      decode(plains)
+      decode(snow)
+
+  - id: c3
+    type: challenge
+    title: "Stretch goal: present weather"
+    body: |
+      Real METARs often include a **weather** group between visibility and sky, like `-SN` (light snow)
+      or `+TSRA` (heavy thunderstorm with rain). The intensity comes first: `-` light, `+` heavy, no
+      sign means moderate.
+
+      Write `weather(group)` that decodes these codes:
+
+      | Code | Meaning |
+      |---|---|
+      | `RA` | rain |
+      | `SN` | snow |
+      | `TSRA` | thunderstorm with rain |
+      | `BR` | mist |
+      | `FG` | fog |
+
+      `weather("-SN")` → `"light snow"`, `weather("+TSRA")` → `"heavy thunderstorm with rain"`,
+      `weather("BR")` → `"moderate mist"`.
+    starter: |
+      def weather(group):
+          # your code here
+
+
+      print(weather("-SN"))
+      print(weather("+TSRA"))
+    tests:
+      - name: Intensity
+        check: |
+          assert weather("-SN") == "light snow", f"Got {weather('-SN')!r}"
+          assert weather("+RA") == "heavy rain", f"Got {weather('+RA')!r}"
+          assert weather("FG") == "moderate fog", f"Got {weather('FG')!r}"
+      - name: Thunderstorms
+        check: |
+          assert weather("+TSRA") == "heavy thunderstorm with rain", f"Got {weather('+TSRA')!r}"
+          assert weather("TSRA") == "moderate thunderstorm with rain", f"Got {weather('TSRA')!r}"
+    hints:
+      - Check the first character for `-` or `+`. If it's there, the code is `group[1:]`; if not, it's the whole group.
+      - Then an `if`/`elif` chain turns the code into words.
+      - |
+        ```python
+            if group[0] == "-":
+                intensity = "light"
+                code = group[1:]
+            elif group[0] == "+":
+                intensity = "heavy"
+                code = group[1:]
+            else:
+                intensity = "moderate"
+                code = group
+        ```
+    solution: |
+      def weather(group):
+          if group[0] == "-":
+              intensity = "light"
+              code = group[1:]
+          elif group[0] == "+":
+              intensity = "heavy"
+              code = group[1:]
+          else:
+              intensity = "moderate"
+              code = group
+
+          if code == "RA":
+              name = "rain"
+          elif code == "SN":
+              name = "snow"
+          elif code == "TSRA":
+              name = "thunderstorm with rain"
+          elif code == "BR":
+              name = "mist"
+          elif code == "FG":
+              name = "fog"
+          else:
+              name = code
+          return f"{intensity} {name}"
+
+
+      print(weather("-SN"))
+      print(weather("+TSRA"))

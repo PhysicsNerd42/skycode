@@ -1,0 +1,692 @@
+kind: project
+title: "{{station}} Forecast Lab"
+summary: "Putting it together: a program that makes your own rain forecast every morning, logs it, and keeps score against the NWS."
+minutes: 40
+export:
+  card: c2
+  folder: forecast_lab
+  filename: forecast_lab.py
+  requirements: [requests>=2.31, pandas>=2.2]
+  data: [lga_days.csv, station_days.csv, sample_obs.csv, sample_ensemble.json, sample_nws.json, sample_forecast_log.csv, sample_outcomes.csv]
+  readme: |
+    # {{station}} Forecast Lab
+
+    My SkyCode project: my own forecast of the chance of rain at {{city}} ({{station}}) from {{clock:12}} to
+    {{clock:0}}, made from 30 years of {{station}} history, look-alike mornings (analogs), and a 31-member ensemble.
+    It logs every forecast, checks yesterday's, and keeps a Brier-score scoreboard against climatology
+    and the National Weather Service.
+
+    ## Run it on your computer
+
+    ```
+    cd forecast_lab
+    python -m venv .venv
+    # Windows:      .venv\Scripts\activate
+    # Mac / Linux:  source .venv/bin/activate
+    pip install -r requirements.txt
+    python forecast_lab.py
+    ```
+
+    **Switch to live data:** open `forecast_lab.py` and change `USE_SAMPLE = True` to `USE_SAMPLE = False`.
+    Then run it **every morning after about {{local:12}}:30 AM** (once the {{clock:12}} observation is in). Your real
+    forecasts go in `forecast_log.csv` and `outcomes.csv`; practice runs use separate `practice_` files,
+    so made-up data never mixes into your score.
+
+    ## Data sources
+
+    - {{station}} observations: Iowa Environmental Mesonet ASOS archive (https://mesonet.agron.iastate.edu)
+    - Ensemble: Open-Meteo ensemble API, GFS (https://open-meteo.com), free for non-commercial use
+    - NWS forecast: National Weather Service API (https://api.weather.gov)
+    - `station_days.csv`: 1996-2025 {{station}} observations, one row per day, from the IEM archive
+    - `lga_days.csv`: the same for New York LaGuardia, used by the practice run
+
+    This is a learning project, not an official forecast.
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌦️
+    title: "Mission: your own daily forecast"
+    body: |
+      Time to put the whole unit together into a program you'll run **every morning** on your own
+      computer. Each run, it will:
+
+      1. download this morning's {{station}} observation, the 31-member ensemble, and the NWS forecast
+      2. make **your forecast**: climatology + analogs + ensemble, blended
+      3. write it in a **logbook** (a CSV file), and check whether **yesterday** rained
+      4. print a **scoreboard**: your Brier score next to climatology's and the NWS's
+
+      After a few weeks you'll know, with real numbers, how good a forecaster your program is.
+
+      All the forecasting tools you wrote in Lessons 1 to 5 are **already in the program, ready to use**.
+      Your job is the new part: putting them together, keeping the logbook, keeping score, and running it
+      all from `main()`. For checking here, it runs on **practice data** (a made-up November 18 with two
+      weeks of made-up past forecasts). At home, you'll flip one switch to go live.
+
+  - id: c2
+    type: project
+    title: Build the Forecast Lab
+    body: |
+      **Reference:**
+
+      - `today` (from `morning_reading`) is a dict like `{"date": "2026-11-18", "doy": 322, "temp_f": 50, ...}`
+      - Analogs only count if there are at least `MIN_ANALOGS` (10). Fewer than that → use the climatology
+        chance instead.
+      - **The logbook** is two CSV files. The log has the header
+        `date,p_clim,p_analog,p_ens,p_final,p_nws`, and the outcomes file has `date,rained`. Add a line
+        with `open(filename, "a")` (append mode, from Unit 9). Write the header first **only if the file
+        doesn't exist yet**: `os.path.exists(filename)` tells you.
+      - `",".join(["a", "b", "c"])` gives `"a,b,c"`. `str(v)` turns numbers into text first.
+      - `dict(zip(list_a, list_b))` pairs up two lists into a dictionary, so
+        `dict(zip(outcomes["date"], outcomes["rained"]))` maps each date to True/False.
+      - **BS = (1/N) · Σ (p − o)²** (`brier` is ready to use)
+
+      With the practice data, your program should print something like:
+
+      ```
+      {{station}} FORECAST LAB for 2026-11-18  (rain from {{clock:12}} to {{clock:0}})
+        Climatology: 20%
+        Analogs:     66%  (76 similar mornings)
+        Ensemble:    71%
+        MY FORECAST: 60%, rain likely
+        NWS says:    60%
+      Yesterday (2026-11-17): it rained
+      Brier scores over 14 days (lower is better):
+        You 0.126   Climatology 0.238   NWS 0.085
+      ```
+    starter: |
+      # ============================================
+      #  {{station}} FORECAST LAB
+      # ============================================
+      # Every morning: forecast the chance of measurable rain (0.01" or more) at {{station}}
+      # between 12Z and 00Z (about {{clock:12}} to {{clock:0}}), log it, check yesterday's forecast,
+      # and keep score against climatology and the National Weather Service.
+      import io
+      import json
+      import os
+      import shutil
+      from datetime import datetime, timedelta, timezone
+
+      import pandas as pd
+      import requests
+
+      USE_SAMPLE = True          # True = practice files, False = live data from the internet
+      # Practice runs use a New York record. Live runs use your own station's.
+      HISTORY_FILE = "lga_days.csv" if USE_SAMPLE else "station_days.csv"
+      WEIGHTS = (0.2, 0.3, 0.5)  # climatology, analogs, ensemble
+      MIN_ANALOGS = 10
+      USER_AGENT = "{{station}} Forecast Lab (student weather project)"
+
+
+      # ---- 1. Getting the data (✅ ready to use) ----
+      def today_local():
+          """Today's date at {{station}} ({{tz_name}} Standard Time), as text like '2026-11-18'."""
+          if USE_SAMPLE:
+              return "2026-11-18"
+          return (datetime.now(timezone.utc) - timedelta(hours={{utc_offset}})).date().isoformat()
+
+
+      def fetch_obs(day):
+          """Hourly {{station}} observations for the day before `day` and `day` itself (a DataFrame)."""
+          if USE_SAMPLE:
+              return pd.read_csv("sample_obs.csv")
+          end = datetime.fromisoformat(day) + timedelta(days=1)
+          start = end - timedelta(days=2)
+          params = {"station": "{{iem_id}}", "data": ["tmpf", "dwpf", "alti", "sknt", "p01i"], "tz": "Etc/UTC",
+                    "format": "onlycomma", "latlon": "no", "missing": "M", "trace": "T", "report_type": 3,
+                    "year1": start.year, "month1": start.month, "day1": start.day,
+                    "year2": end.year, "month2": end.month, "day2": end.day}
+          r = requests.get("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py", params=params, timeout=30)
+          r.raise_for_status()
+          return pd.read_csv(io.StringIO(r.text), na_values="M")
+
+
+      def fetch_ensemble():
+          """31 runs of the GFS model for {{station}}, starting at 00Z today (Open-Meteo)."""
+          if USE_SAMPLE:
+              with open("sample_ensemble.json") as f:
+                  return json.load(f)
+          params = {"latitude": {{lat}}, "longitude": {{lon}}, "hourly": "precipitation", "models": "gfs_seamless",
+                    "timezone": "UTC", "forecast_days": 2, "precipitation_unit": "inch"}
+          r = requests.get("https://ensemble-api.open-meteo.com/v1/ensemble", params=params, timeout=30)
+          r.raise_for_status()
+          return r.json()
+
+
+      def fetch_nws_pop():
+          """The NWS chance of rain for the next forecast period at {{station}}, from 0 to 1."""
+          if USE_SAMPLE:
+              with open("sample_nws.json") as f:
+                  data = json.load(f)
+          else:
+              headers = {"User-Agent": USER_AGENT}
+              point = requests.get("https://api.weather.gov/points/{{lat}},{{lon}}", headers=headers, timeout=30)
+              point.raise_for_status()
+              r = requests.get(point.json()["properties"]["forecast"], headers=headers, timeout=30)
+              r.raise_for_status()
+              data = r.json()
+          value = data["properties"]["periods"][0]["probabilityOfPrecipitation"]["value"]
+          return (value or 0) / 100
+
+
+      def morning_reading(obs, day):
+          """The 12Z observation on `day` as a dict like a row of station_days.csv, or None if it isn't in yet."""
+          hourly = obs[obs["tmpf"].notna() & obs["dwpf"].notna() & obs["alti"].notna()]
+          # the report just before 12Z has a time like 11:52, and the one three hours earlier 08:52
+          at_12z = hourly[hourly["valid"].str.startswith(f"{day} 11:")]
+          at_09z = hourly[hourly["valid"].str.startswith(f"{day} 08:")]
+          if len(at_12z) == 0 or len(at_09z) == 0:
+              return None
+          now, before = at_12z.iloc[-1], at_09z.iloc[-1]
+          return {"date": day, "doy": datetime.fromisoformat(day).timetuple().tm_yday,
+                  "temp_f": round(now["tmpf"]), "dewpt_f": round(now["dwpf"]),
+                  "pressure_mb": round(now["alti"] * 33.8639, 1),
+                  "pres_change_3h": round((now["alti"] - before["alti"]) * 33.8639, 1)}
+
+
+      def day_outcome(obs, day):
+          """True/False: did `day` get 0.01" or more between 12Z and 00Z? None if the day isn't over yet."""
+          start = f"{day} 12:00"
+          end = (datetime.fromisoformat(day) + timedelta(days=1)).date().isoformat() + " 00:00"
+          window = obs[(obs["valid"] > start) & (obs["valid"] < end)]
+          if len(window) < 11:
+              return None
+          rain = pd.to_numeric(window["p01i"].replace("T", 0), errors="coerce").fillna(0)
+          return bool(rain.sum() >= 0.01)
+
+
+      def log_names():
+          """The logbook files: (forecast log, outcomes). Practice runs get their own files, started from
+          two weeks of made-up practice forecasts, so they never mix with your real ones."""
+          if not USE_SAMPLE:
+              return "forecast_log.csv", "outcomes.csv"
+          if not os.path.exists("practice_log.csv"):
+              shutil.copy("sample_forecast_log.csv", "practice_log.csv")
+              shutil.copy("sample_outcomes.csv", "practice_outcomes.csv")
+          return "practice_log.csv", "practice_outcomes.csv"
+
+
+      # ---- 2. Your forecasting tools from Lessons 1-5 (✅ ready to use) ----
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+
+      def clim_probability(history, doy, window=7):
+          return season(history, doy, window)["rained"].mean()
+
+
+      def analog_probability(history, today, window=30):
+          days = season(history, today["doy"], window)
+          spread = days["temp_f"] - days["dewpt_f"]
+          today_spread = today["temp_f"] - today["dewpt_f"]
+          match = days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4)
+                       & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5)
+                       & ((spread - today_spread).abs() <= 4)]
+          if len(match) == 0:
+              return 0, 0
+          return match["rained"].mean(), len(match)
+
+
+      def ensemble_pop(data, threshold=0.01):
+          hourly = data["hourly"]
+          wet = 0
+          total = 0
+          for key in hourly:
+              if key.startswith("precipitation"):
+                  total = total + 1
+                  if sum(hourly[key][13:25]) >= threshold:
+                      wet = wet + 1
+          return wet / total
+
+
+      def blend(p_clim, p_analog, p_ens, weights=WEIGHTS):
+          p = weights[0] * p_clim + weights[1] * p_analog + weights[2] * p_ens
+          return round(p * 10) / 10
+
+
+      def pop_words(p):
+          if p < 0.2:
+              return "dry"
+          elif p < 0.3:
+              return "slight chance of rain"
+          elif p < 0.6:
+              return "chance of rain"
+          elif p < 0.8:
+              return "rain likely"
+          else:
+              return "rain"
+
+
+      def brier(probs, outcomes):
+          total = 0
+          for p, o in zip(probs, outcomes):
+              total = total + (p - o) ** 2
+          return total / len(probs)
+
+
+      # ---- 3. Today's forecast ----
+      # make_forecast(history, today, ens, p_nws) -> a dict with these keys:
+      #   "date"      today's date
+      #   "p_clim"    the climatology chance (rounded to 2 decimals)
+      #   "p_analog"  the analog chance (rounded to 2 decimals), or the climatology chance
+      #               if there were fewer than MIN_ANALOGS analogs
+      #   "p_ens"     the ensemble chance (rounded to 2 decimals)
+      #   "p_final"   your blend of the three
+      #   "p_nws"     the NWS chance (just pass it along)
+      #   "n_analogs" how many analogs there were
+
+
+
+      # ---- 4. The logbook ----
+      # already_logged(filename, day) -> True if the file exists and has a row with that date
+      # append_row(filename, header, values) -> add one line to a CSV file
+      #   (write the header line first if the file doesn't exist yet)
+
+
+
+      # ---- 5. The scoreboard ----
+      # scoreboard(log, outcomes) -> for every logged forecast whose date has an outcome,
+      #   score your p_final, p_clim, and p_nws. Return a dict:
+      #   {"days": how many, "you": ..., "climatology": ..., "nws": ...}  (scores rounded to 3 decimals)
+      #   or None if no forecasts have outcomes yet
+
+
+
+      # ---- 6. Run it ----
+      # main():
+      #   1. work out today and yesterday, and get the log file names
+      #   2. download the observations, the ensemble, and the NWS chance
+      #      (if the internet fails, print a friendly message and stop)
+      #   3. load the history file
+      #   4. if yesterday's outcome is known and not logged yet, add it to the outcomes file
+      #   5. get this morning's reading (if it isn't in yet, say so and stop)
+      #   6. make the forecast and, if today isn't logged yet, add it to the log
+      #   7. print the forecast card, yesterday's result, and the scoreboard
+
+
+      if __name__ == "__main__":
+          main()
+    tests:
+      - name: make_forecast for November 18
+        check: |
+          h = pd.read_csv("lga_days.csv")
+          am = {"date": "2026-11-18", "doy": 322, "temp_f": 50, "dewpt_f": 44, "pressure_mb": 1009.5, "pres_change_3h": -1.7}
+          with open("sample_ensemble.json") as f:
+              e = json.load(f)
+          fc = make_forecast(h, am, e, 0.6)
+          for key, want in [("p_clim", 0.2), ("p_analog", 0.66), ("p_ens", 0.71), ("p_final", 0.6), ("p_nws", 0.6), ("n_analogs", 76)]:
+              assert key in fc, f"make_forecast should return a dict with a {key!r} key."
+              assert approx(fc[key], want, 0.001), f"{key} should be {want}, got {fc[key]}"
+          assert fc["date"] == "2026-11-18", "Include today's date."
+      - name: Too few analogs → use climatology
+        check: |
+          h = pd.read_csv("lga_days.csv")
+          rare = {"date": "2026-03-01", "doy": 60, "temp_f": 34, "dewpt_f": 33, "pressure_mb": 970.0, "pres_change_3h": -7.5}
+          with open("sample_ensemble.json") as f:
+              e = json.load(f)
+          fc = make_forecast(h, rare, e, 0.5)
+          assert fc["n_analogs"] == 0 and fc["p_analog"] == fc["p_clim"], f"With 0 analogs, p_analog should equal p_clim ({fc['p_clim']}), got {fc['p_analog']}"
+      - name: append_row and already_logged
+        check: |
+          name = "check_logbook.csv"
+          if os.path.exists(name):
+              os.remove(name)
+          assert already_logged(name, "2026-01-01") is False, "A file that doesn't exist has nothing logged (return False)."
+          append_row(name, ["date", "x"], ["2026-01-01", 0.5])
+          append_row(name, ["date", "x"], ["2026-01-02", 0.25])
+          with open(name) as f:
+              text = f.read()
+          assert text == "date,x\n2026-01-01,0.5\n2026-01-02,0.25\n", f"Expected the header once, then two rows. The file has:\n{text}"
+          assert already_logged(name, "2026-01-02") is True, "2026-01-02 is in the file now."
+          assert already_logged(name, "2026-01-03") is False, "2026-01-03 isn't in the file."
+      - name: scoreboard
+        check: |
+          log = pd.DataFrame({"date": ["d1", "d2", "d3"], "p_clim": [0.3, 0.3, 0.3], "p_analog": [0.5, 0.2, 0.9],
+                              "p_ens": [0.6, 0.1, 0.9], "p_final": [0.7, 0.2, 0.9], "p_nws": [0.8, 0.1, 0.5]})
+          out = pd.DataFrame({"date": ["d1", "d2"], "rained": [True, False]})
+          s = scoreboard(log, out)
+          assert s is not None and s["days"] == 2, "Only d1 and d2 have outcomes, so days should be 2."
+          assert approx(s["you"], 0.065, 0.0005) and approx(s["climatology"], 0.29, 0.0005) and approx(s["nws"], 0.025, 0.0005), f"Expected you 0.065, climatology 0.29, nws 0.025, got {s}"
+          assert scoreboard(log, pd.DataFrame({"date": [], "rained": []})) is None, "With no outcomes yet, return None."
+      - name: The forecast card
+        check: |
+          for piece in ["20%", "66%", "76", "71%", "60%", "rain likely"]:
+              assert piece in output, f"I couldn't find {piece!r} in what your program printed."
+      - name: Yesterday checked, and the scoreboard printed
+        check: |
+          outs = pd.read_csv("practice_outcomes.csv")
+          assert "2026-11-17" in list(outs["date"]), "Add yesterday (2026-11-17) to the outcomes file."
+          for piece in ["14", "0.126", "0.238", "0.085"]:
+              assert piece in output, f"I couldn't find {piece!r} in your scoreboard."
+      - name: Today is logged, and only once
+        check: |
+          main()
+          log = pd.read_csv("practice_log.csv")
+          assert list(log["date"]).count("2026-11-18") == 1, "Log today's forecast once, even if the program runs twice."
+          row = log[log["date"] == "2026-11-18"].iloc[0]
+          assert approx(row["p_final"], 0.6, 0.001), "Today's logged p_final should be 0.6."
+          outs = pd.read_csv("practice_outcomes.csv")
+          assert list(outs["date"]).count("2026-11-17") == 1, "Log yesterday's outcome only once."
+    hints:
+      - |
+        `make_forecast` calls the ready-made tools and builds a dict:
+        `p_analog, n = analog_probability(history, today)`, then `if n < MIN_ANALOGS: p_analog = p_clim`.
+        For `already_logged`, return False if the file doesn't exist; otherwise read it with
+        `pd.read_csv(filename)` and check `day in list(...["date"])`.
+      - |
+        `append_row`: remember whether the file is new **before** opening it
+        (`new = not os.path.exists(filename)`), then `with open(filename, "a") as f:` write
+        `",".join(header) + "\n"` if it's new, then the values line.
+        In `scoreboard`, make `rained = dict(zip(outcomes["date"], outcomes["rained"]))`, then loop over
+        `zip(log["date"], log["p_final"], log["p_clim"], log["p_nws"])` and keep the days that are
+        `in rained`.
+      - |
+        ```python
+        def append_row(filename, header, values):
+            new = not os.path.exists(filename)
+            with open(filename, "a") as f:
+                if new:
+                    f.write(",".join(header) + "\n")
+                f.write(",".join(str(v) for v in values) + "\n")
+
+        def scoreboard(log, outcomes):
+            rained = dict(zip(outcomes["date"], outcomes["rained"]))
+            mine, clim, nws, obs = [], [], [], []
+            for day, pf, pc, pn in zip(log["date"], log["p_final"], log["p_clim"], log["p_nws"]):
+                if day in rained:
+                    mine.append(pf)
+                    clim.append(pc)
+                    nws.append(pn)
+                    obs.append(int(rained[day]))
+            if len(obs) == 0:
+                return None
+            return {"days": len(obs), "you": round(brier(mine, obs), 3), ...}
+        ```
+        In `main`: `log_file, outcome_file = log_names()`, and wrap the three downloads in
+        `try:` / `except requests.RequestException:`.
+    solution: |
+      # ============================================
+      #  {{station}} FORECAST LAB
+      # ============================================
+      # Every morning: forecast the chance of measurable rain (0.01" or more) at {{station}}
+      # between 12Z and 00Z (about {{clock:12}} to {{clock:0}}), log it, check yesterday's forecast,
+      # and keep score against climatology and the National Weather Service.
+      import io
+      import json
+      import os
+      import shutil
+      from datetime import datetime, timedelta, timezone
+
+      import pandas as pd
+      import requests
+
+      USE_SAMPLE = True          # True = practice files, False = live data from the internet
+      # Practice runs use a New York record. Live runs use your own station's.
+      HISTORY_FILE = "lga_days.csv" if USE_SAMPLE else "station_days.csv"
+      WEIGHTS = (0.2, 0.3, 0.5)  # climatology, analogs, ensemble
+      MIN_ANALOGS = 10
+      USER_AGENT = "{{station}} Forecast Lab (student weather project)"
+
+
+      # ---- 1. Getting the data (✅ ready to use) ----
+      def today_local():
+          """Today's date at {{station}} ({{tz_name}} Standard Time), as text like '2026-11-18'."""
+          if USE_SAMPLE:
+              return "2026-11-18"
+          return (datetime.now(timezone.utc) - timedelta(hours={{utc_offset}})).date().isoformat()
+
+
+      def fetch_obs(day):
+          """Hourly {{station}} observations for the day before `day` and `day` itself (a DataFrame)."""
+          if USE_SAMPLE:
+              return pd.read_csv("sample_obs.csv")
+          end = datetime.fromisoformat(day) + timedelta(days=1)
+          start = end - timedelta(days=2)
+          params = {"station": "{{iem_id}}", "data": ["tmpf", "dwpf", "alti", "sknt", "p01i"], "tz": "Etc/UTC",
+                    "format": "onlycomma", "latlon": "no", "missing": "M", "trace": "T", "report_type": 3,
+                    "year1": start.year, "month1": start.month, "day1": start.day,
+                    "year2": end.year, "month2": end.month, "day2": end.day}
+          r = requests.get("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py", params=params, timeout=30)
+          r.raise_for_status()
+          return pd.read_csv(io.StringIO(r.text), na_values="M")
+
+
+      def fetch_ensemble():
+          """31 runs of the GFS model for {{station}}, starting at 00Z today (Open-Meteo)."""
+          if USE_SAMPLE:
+              with open("sample_ensemble.json") as f:
+                  return json.load(f)
+          params = {"latitude": {{lat}}, "longitude": {{lon}}, "hourly": "precipitation", "models": "gfs_seamless",
+                    "timezone": "UTC", "forecast_days": 2, "precipitation_unit": "inch"}
+          r = requests.get("https://ensemble-api.open-meteo.com/v1/ensemble", params=params, timeout=30)
+          r.raise_for_status()
+          return r.json()
+
+
+      def fetch_nws_pop():
+          """The NWS chance of rain for the next forecast period at {{station}}, from 0 to 1."""
+          if USE_SAMPLE:
+              with open("sample_nws.json") as f:
+                  data = json.load(f)
+          else:
+              headers = {"User-Agent": USER_AGENT}
+              point = requests.get("https://api.weather.gov/points/{{lat}},{{lon}}", headers=headers, timeout=30)
+              point.raise_for_status()
+              r = requests.get(point.json()["properties"]["forecast"], headers=headers, timeout=30)
+              r.raise_for_status()
+              data = r.json()
+          value = data["properties"]["periods"][0]["probabilityOfPrecipitation"]["value"]
+          return (value or 0) / 100
+
+
+      def morning_reading(obs, day):
+          """The 12Z observation on `day` as a dict like a row of station_days.csv, or None if it isn't in yet."""
+          hourly = obs[obs["tmpf"].notna() & obs["dwpf"].notna() & obs["alti"].notna()]
+          # the report just before 12Z has a time like 11:52, and the one three hours earlier 08:52
+          at_12z = hourly[hourly["valid"].str.startswith(f"{day} 11:")]
+          at_09z = hourly[hourly["valid"].str.startswith(f"{day} 08:")]
+          if len(at_12z) == 0 or len(at_09z) == 0:
+              return None
+          now, before = at_12z.iloc[-1], at_09z.iloc[-1]
+          return {"date": day, "doy": datetime.fromisoformat(day).timetuple().tm_yday,
+                  "temp_f": round(now["tmpf"]), "dewpt_f": round(now["dwpf"]),
+                  "pressure_mb": round(now["alti"] * 33.8639, 1),
+                  "pres_change_3h": round((now["alti"] - before["alti"]) * 33.8639, 1)}
+
+
+      def day_outcome(obs, day):
+          """True/False: did `day` get 0.01" or more between 12Z and 00Z? None if the day isn't over yet."""
+          start = f"{day} 12:00"
+          end = (datetime.fromisoformat(day) + timedelta(days=1)).date().isoformat() + " 00:00"
+          window = obs[(obs["valid"] > start) & (obs["valid"] < end)]
+          if len(window) < 11:
+              return None
+          rain = pd.to_numeric(window["p01i"].replace("T", 0), errors="coerce").fillna(0)
+          return bool(rain.sum() >= 0.01)
+
+
+      def log_names():
+          """The logbook files: (forecast log, outcomes). Practice runs get their own files, started from
+          two weeks of made-up practice forecasts, so they never mix with your real ones."""
+          if not USE_SAMPLE:
+              return "forecast_log.csv", "outcomes.csv"
+          if not os.path.exists("practice_log.csv"):
+              shutil.copy("sample_forecast_log.csv", "practice_log.csv")
+              shutil.copy("sample_outcomes.csv", "practice_outcomes.csv")
+          return "practice_log.csv", "practice_outcomes.csv"
+
+
+      # ---- 2. Your forecasting tools from Lessons 1-5 (✅ ready to use) ----
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+
+      def clim_probability(history, doy, window=7):
+          return season(history, doy, window)["rained"].mean()
+
+
+      def analog_probability(history, today, window=30):
+          days = season(history, today["doy"], window)
+          spread = days["temp_f"] - days["dewpt_f"]
+          today_spread = today["temp_f"] - today["dewpt_f"]
+          match = days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4)
+                       & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5)
+                       & ((spread - today_spread).abs() <= 4)]
+          if len(match) == 0:
+              return 0, 0
+          return match["rained"].mean(), len(match)
+
+
+      def ensemble_pop(data, threshold=0.01):
+          hourly = data["hourly"]
+          wet = 0
+          total = 0
+          for key in hourly:
+              if key.startswith("precipitation"):
+                  total = total + 1
+                  if sum(hourly[key][13:25]) >= threshold:
+                      wet = wet + 1
+          return wet / total
+
+
+      def blend(p_clim, p_analog, p_ens, weights=WEIGHTS):
+          p = weights[0] * p_clim + weights[1] * p_analog + weights[2] * p_ens
+          return round(p * 10) / 10
+
+
+      def pop_words(p):
+          if p < 0.2:
+              return "dry"
+          elif p < 0.3:
+              return "slight chance of rain"
+          elif p < 0.6:
+              return "chance of rain"
+          elif p < 0.8:
+              return "rain likely"
+          else:
+              return "rain"
+
+
+      def brier(probs, outcomes):
+          total = 0
+          for p, o in zip(probs, outcomes):
+              total = total + (p - o) ** 2
+          return total / len(probs)
+
+
+      # ---- 3. Today's forecast ----
+      def make_forecast(history, today, ens, p_nws):
+          p_clim = clim_probability(history, today["doy"])
+          p_analog, n = analog_probability(history, today)
+          if n < MIN_ANALOGS:
+              p_analog = p_clim
+          p_ens = ensemble_pop(ens)
+          return {"date": today["date"], "p_clim": round(p_clim, 2), "p_analog": round(p_analog, 2),
+                  "p_ens": round(p_ens, 2), "p_final": blend(p_clim, p_analog, p_ens), "p_nws": p_nws,
+                  "n_analogs": n}
+
+
+      # ---- 4. The logbook ----
+      def already_logged(filename, day):
+          if not os.path.exists(filename):
+              return False
+          return day in list(pd.read_csv(filename)["date"])
+
+
+      def append_row(filename, header, values):
+          new = not os.path.exists(filename)
+          with open(filename, "a") as f:
+              if new:
+                  f.write(",".join(header) + "\n")
+              f.write(",".join(str(v) for v in values) + "\n")
+
+
+      # ---- 5. The scoreboard ----
+      def scoreboard(log, outcomes):
+          rained = dict(zip(outcomes["date"], outcomes["rained"]))
+          mine, clim, nws, obs = [], [], [], []
+          for day, pf, pc, pn in zip(log["date"], log["p_final"], log["p_clim"], log["p_nws"]):
+              if day in rained:
+                  mine.append(pf)
+                  clim.append(pc)
+                  nws.append(pn)
+                  obs.append(int(rained[day]))
+          if len(obs) == 0:
+              return None
+          return {"days": len(obs), "you": round(brier(mine, obs), 3),
+                  "climatology": round(brier(clim, obs), 3), "nws": round(brier(nws, obs), 3)}
+
+
+      # ---- 6. Run it ----
+      def main():
+          day = today_local()
+          yesterday = (datetime.fromisoformat(day) - timedelta(days=1)).date().isoformat()
+          log_file, outcome_file = log_names()
+          try:
+              obs = fetch_obs(day)
+              ens = fetch_ensemble()
+              p_nws = fetch_nws_pop()
+          except requests.RequestException as e:
+              print("Couldn't download the data:", e)
+              print("Check your internet connection, or set USE_SAMPLE = True.")
+              return
+          history = pd.read_csv(HISTORY_FILE)
+
+          result = day_outcome(obs, yesterday)
+          if result is not None and not already_logged(outcome_file, yesterday):
+              append_row(outcome_file, ["date", "rained"], [yesterday, result])
+
+          today = morning_reading(obs, day)
+          if today is None:
+              print("The 12Z ({{clock:12}}) observation isn't in yet. Try again after {{local:12}}:30 AM.")
+              return
+          fc = make_forecast(history, today, ens, p_nws)
+          if not already_logged(log_file, day):
+              append_row(log_file, ["date", "p_clim", "p_analog", "p_ens", "p_final", "p_nws"],
+                         [fc["date"], fc["p_clim"], fc["p_analog"], fc["p_ens"], fc["p_final"], fc["p_nws"]])
+
+          print(f"{{station}} FORECAST LAB for {day}  (rain from {{clock:12}} to {{clock:0}})")
+          print(f"  Climatology: {fc['p_clim']:.0%}")
+          print(f"  Analogs:     {fc['p_analog']:.0%}  ({fc['n_analogs']} similar mornings)")
+          print(f"  Ensemble:    {fc['p_ens']:.0%}")
+          print(f"  MY FORECAST: {fc['p_final']:.0%}, {pop_words(fc['p_final'])}")
+          print(f"  NWS says:    {fc['p_nws']:.0%}")
+          if result is not None:
+              print(f"Yesterday ({yesterday}): {'it rained' if result else 'it stayed dry'}")
+
+          score = scoreboard(pd.read_csv(log_file), pd.read_csv(outcome_file))
+          if score:
+              print(f"Brier scores over {score['days']} days (lower is better):")
+              print(f"  You {score['you']}   Climatology {score['climatology']}   NWS {score['nws']}")
+
+
+      if __name__ == "__main__":
+          main()
+
+  - id: c3
+    type: concept
+    title: "🎉 Take it home and go live"
+    body: |
+      You built a real forecasting system: 30 years of history, look-alike mornings, 31 model runs, a
+      blend, a logbook, and a scoreboard.
+
+      **Make it live:**
+
+      1. Tap **Download** at the top of this lesson to get the `forecast_lab` folder (your program, the
+         {{station}} history, the practice files, and a README).
+      2. Set it up the way you did the Storm Desk in Unit 11 (`python -m venv .venv`, activate,
+         `pip install -r requirements.txt`).
+      3. Change `USE_SAMPLE = True` to `USE_SAMPLE = False`.
+      4. Run `python forecast_lab.py` **every morning after about {{local:12}}:30 AM**, once the {{clock:12}} observation
+         is in.
+
+      Your real forecasts go in `forecast_log.csv` and `outcomes.csv`, separate from the practice files.
+      After a week the scoreboard starts to mean something, and after a month it's a real result.
+
+      **Stretch ideas:**
+
+      - Schedule it to run by itself each morning (Task Scheduler on Windows, `cron` on Mac/Linux).
+      - After a month, try different `WEIGHTS` on your logbook and see which would have scored best.
+      - Add a fourth fingerprint to the analogs, like wind speed (`wind_kt`), and backtest it on 2025.
+      - Add the ensemble's high-temperature range from Lesson 3 to the forecast card.

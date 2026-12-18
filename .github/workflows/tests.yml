@@ -1,0 +1,94 @@
+# Runs the tests, then builds the images and publishes them to ghcr.io.
+#   push to main:  :latest
+#   tag v1.2.3:    :1.2.3 and :1.2
+# Pull requests build the images without publishing them.
+name: Tests and images
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "**/requirements*.txt"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q backend/tests
+
+  # Every solution must pass and every starter must fail, in several time zones.
+  lessons:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        station: [KOKC, KLGA, KPHX, PHNL]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "**/requirements*.txt"
+      - run: pip install -r requirements-dev.txt
+      - run: python scripts/validate_lessons.py
+        env:
+          SKYCODE_STATION: ${{ matrix.station }}
+
+  images:
+    needs: [backend, lessons]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: skycode, context: ., file: Dockerfile.web }
+          - { name: skycode-runner, context: ., file: runner/Dockerfile }
+          - { name: skycode-proxy, context: proxy, file: proxy/Dockerfile }
+          - { name: skycode-sandbox, context: sandbox, file: sandbox/Dockerfile }
+    steps:
+      - uses: actions/checkout@v7
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: grep -qx "__version__ = \"${GITHUB_REF_NAME#v}\"" backend/app/__init__.py
+      # Image names must be lowercase.
+      - run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.name }}" >> "$GITHUB_ENV"
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

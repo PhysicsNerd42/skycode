@@ -1,0 +1,29 @@
+{
+ "_note": "SkyCode PRACTICE data: shaped like an api.weather.gov forecast, but made up.",
+ "properties": {
+  "periods": [
+   {
+    "number": 1,
+    "name": "Today",
+    "temperature": 53,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 60
+    },
+    "shortForecast": "Showers Likely"
+   },
+   {
+    "number": 2,
+    "name": "Tonight",
+    "temperature": 38,
+    "temperatureUnit": "F",
+    "probabilityOfPrecipitation": {
+     "unitCode": "wmoUnit:percent",
+     "value": 70
+    },
+    "shortForecast": "Rain Showers"
+   }
+  ]
+ }
+}

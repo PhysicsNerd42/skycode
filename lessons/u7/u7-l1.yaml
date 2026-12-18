@@ -1,0 +1,199 @@
+title: "Dictionaries: Labeled Data"
+summary: Store an observation as named fields instead of remembering which position is which.
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: 🗂️
+    title: Was index 3 the pressure or the wind?
+    body: |
+      A list like `[41, 30, 310, 15, 29.92]` holds an observation, but which number is which? You'd
+      have to remember that index 3 is the wind speed. That's how bugs happen.
+
+      Real weather data from the internet comes **labeled**: `"temperature": 41`, `"wind_speed": 15`.
+      In Python, labeled data lives in a **dictionary**.
+
+  - id: c2
+    type: concept
+    title: Keys and values
+    body: |
+      A dictionary maps **keys** to **values** inside curly braces `{ }`. You look things up by key,
+      not by position.
+    code: |
+      obs = {
+          "station": "{{station}}",
+          "temp_f": 41,
+          "dewpoint_f": 30,
+          "wind_kt": 15,
+      }
+
+      print(obs["station"])
+      print(obs["temp_f"], "°F")
+      print(len(obs), "fields")
+
+  - id: c3
+    type: concept
+    title: Adding and changing
+    body: |
+      Assigning to a key **adds** it if it's new, or **replaces** the value if it already exists.
+      `in` checks whether a key is there.
+    code: |
+      obs = {"station": "{{station}}", "temp_f": 41}
+
+      obs["temp_f"] = 43            # replace
+      obs["gust_kt"] = 25           # add
+      print(obs)
+
+      print("gust_kt" in obs)
+      print("visibility" in obs)
+
+  - id: c4
+    type: predict
+    title: Missing key
+    body: What happens?
+    code: |
+      obs = {"station": "{{station}}", "temp_f": 41}
+      print(obs["pressure"])
+    choices:
+      - "None"
+      - "0"
+      - "A KeyError"
+      - "An empty line"
+    answer: 2
+    explain: |
+      There's no `"pressure"` key, so Python raises a **KeyError**. Real data often has missing
+      fields (a sensor is broken, there's no gust today…), so you need a safe way to ask.
+
+  - id: c5
+    type: concept
+    title: .get() with a default
+    body: |
+      `obs.get("key", default)` returns the value if the key exists, or the **default** if it doesn't.
+      No crash.
+    code: |
+      obs = {"station": "{{station}}", "temp_f": 41}
+      print(obs.get("temp_f", "missing"))
+      print(obs.get("gust_kt", 0))
+      print(obs.get("pressure"))   # no default → None
+
+  - id: c6
+    type: write
+    title: Build an observation
+    body: |
+      Write two functions:
+
+      1. `make_obs(station, temp_f, dewpoint_f)` returns a dictionary with the keys `"station"`,
+         `"temp_f"`, `"dewpoint_f"`, and `"spread"` (temperature minus dew point).
+      2. `summary(obs)` returns a string like `"{{station}}: 41°F, dew point 30°F"`. If the dictionary has a
+         `"gust_kt"` key, add `", gusts 25 kt"` to the end.
+    starter: |
+      def make_obs(station, temp_f, dewpoint_f):
+          # return a dictionary with four keys: "station", "temp_f", "dewpoint_f", "spread"
+          # (the spread is the temperature minus the dew point)
+
+
+      def summary(obs):
+          # 1. build the basic text from the station, temp_f, and dewpoint_f values
+          # 2. if obs has a "gust_kt" key, add the gust to the end
+          # 3. return the text
+
+
+      obs = make_obs("{{station}}", 41, 30)
+      print(obs)
+      print(summary(obs))
+
+    tests:
+      - name: make_obs has the right keys and values
+        check: |
+          o = make_obs("{{station}}", 41, 30)
+          assert isinstance(o, dict), f"make_obs should return a dictionary, got {type(o).__name__}"
+          assert o == {"station": "{{station}}", "temp_f": 41, "dewpoint_f": 30, "spread": 11}, f"Got {o}"
+      - name: summary without a gust
+        check: |
+          r = summary({"station": "{{station}}", "temp_f": 41, "dewpoint_f": 30})
+          assert r == "{{station}}: 41°F, dew point 30°F", f"Got {r!r}"
+      - name: summary with a gust
+        check: |
+          r = summary({"station": "{{near_station}}", "temp_f": 36, "dewpoint_f": 27, "gust_kt": 28})
+          assert r == "{{near_station}}: 36°F, dew point 27°F, gusts 28 kt", f"Got {r!r}"
+    hints:
+      - '`return {"station": station, "temp_f": temp_f, ...}` with the spread calculated inside.'
+      - In `summary`, build the basic text first, then `if "gust_kt" in obs:` add to it.
+      - |
+        ```python
+        def summary(obs):
+            text = f"{obs['station']}: {obs['temp_f']}°F, dew point {obs['dewpoint_f']}°F"
+            if "gust_kt" in obs:
+                text = text + f", gusts {obs['gust_kt']} kt"
+            return text
+        ```
+    solution: |
+      def make_obs(station, temp_f, dewpoint_f):
+          return {
+              "station": station,
+              "temp_f": temp_f,
+              "dewpoint_f": dewpoint_f,
+              "spread": temp_f - dewpoint_f,
+          }
+
+
+      def summary(obs):
+          text = f"{obs['station']}: {obs['temp_f']}°F, dew point {obs['dewpoint_f']}°F"
+          if "gust_kt" in obs:
+              text = text + f", gusts {obs['gust_kt']} kt"
+          return text
+
+
+      obs = make_obs("{{station}}", 41, 30)
+      print(obs)
+      print(summary(obs))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: add metric fields"
+    body: |
+      Write `add_metric(obs)` that **adds** two keys to the dictionary it's given:
+      `"temp_c"` and `"dewpoint_c"`, each rounded to 1 decimal. It doesn't need to return anything:
+      dictionaries can be changed in place, so the caller sees the new keys.
+
+      Test it on the {{station}} observation and print the dictionary.
+    starter: |
+      obs = {"station": "{{station}}", "temp_f": 41, "dewpoint_f": 30}
+
+      # define add_metric(obs) here
+      #   add a "temp_c" key and a "dewpoint_c" key, each rounded to 1 decimal
+      #   (C = (F − 32) × 5/9). No return needed.
+
+
+      # call add_metric on obs, then print obs
+
+    tests:
+      - name: Adds temp_c and dewpoint_c
+        check: |
+          o = {"station": "X", "temp_f": 50, "dewpoint_f": 32}
+          add_metric(o)
+          assert o.get("temp_c") == 10.0 and o.get("dewpoint_c") == 0.0, f"After add_metric, expected temp_c 10.0 and dewpoint_c 0.0, got {o}"
+      - name: Printed the {{station}} observation with metric fields
+        check: |
+          assert "5.0" in output and "-1.1" in output, "Call add_metric(obs) and print obs (temp_c 5.0, dewpoint_c -1.1)."
+    hints:
+      - Inside the function, `obs["temp_c"] = round((obs["temp_f"] - 32) * 5 / 9, 1)`.
+      - Do the same for the dew point. No return needed.
+      - |
+        ```python
+        def add_metric(obs):
+            obs["temp_c"] = round((obs["temp_f"] - 32) * 5 / 9, 1)
+            obs["dewpoint_c"] = round((obs["dewpoint_f"] - 32) * 5 / 9, 1)
+
+        add_metric(obs)
+        print(obs)
+        ```
+    solution: |
+      obs = {"station": "{{station}}", "temp_f": 41, "dewpoint_f": 30}
+
+      def add_metric(obs):
+          obs["temp_c"] = round((obs["temp_f"] - 32) * 5 / 9, 1)
+          obs["dewpoint_c"] = round((obs["dewpoint_f"] - 32) * 5 / 9, 1)
+
+      add_metric(obs)
+      print(obs)

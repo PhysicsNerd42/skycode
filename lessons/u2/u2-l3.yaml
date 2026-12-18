@@ -1,0 +1,303 @@
+title: Dew Point & the math Module
+summary: Logs, exponents, and the formula tornado forecasters watch closely.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 💧
+    title: Fuel for supercells
+    body: |
+      Before a tornado outbreak, forecasters watch **dew points** closely. Supercell
+      thunderstorms feed on warm, moist air, and dew points in the **60s °F** streaming north
+      from the Gulf of Mexico are a classic ingredient.
+
+      Relative humidity changes with temperature. **Dew point** is different: it tells you how
+      much water vapor is actually in the air. Calculating it takes a natural log, so you'll
+      need Python's `math` module.
+
+  - id: c2
+    type: concept
+    title: import math
+    body: |
+      A **module** is a toolbox of extra functions. `import math` loads the math toolbox, and
+      then you use its tools with a dot: `math.sqrt(...)`.
+
+      | Python | Math | Notes |
+      |---|---|---|
+      | `math.log(x)` | ln x | natural log, like **ln** on your calculator |
+      | `math.log10(x)` | log x | base 10, like **log** on your calculator |
+      | `math.exp(x)` | eˣ | |
+      | `math.sqrt(x)` | √x | |
+      | `math.pi` | π | |
+    code: |
+      import math
+
+      print(math.log(math.e))
+      print(math.sqrt(144))
+      print(math.pi)
+
+  - id: c3
+    type: predict
+    title: Logarithms
+    body: What does this print?
+    code: |
+      import math
+      print(math.log10(1000))
+    choices:
+      - "3.0"
+      - "6.907755278982137"
+      - "1000"
+      - "An error"
+    answer: 0
+    explain: |
+      10³ = 1000, so log₁₀(1000) = 3. (`6.9077...` is what `math.log`, the natural log, would give.
+      Mixing up ln and log is a classic mistake, in Python and on tests!)
+
+  - id: c4
+    type: fix
+    title: Forgot the toolbox
+    body: This code uses `math.sqrt`, but it crashes. Fix it.
+    starter: |
+      def hypotenuse(a, b):
+          return math.sqrt(a ** 2 + b ** 2)
+
+      print(hypotenuse(3, 4))
+    tests:
+      - name: hypotenuse(3, 4) returns 5
+        check: |
+          assert approx(hypotenuse(3, 4), 5), f"hypotenuse(3, 4) should be 5.0, got {hypotenuse(3, 4)}."
+    hints:
+      - Python doesn't know what `math` is yet.
+      - You have to import a module before you can use it.
+      - Add `import math` as the very first line.
+    solution: |
+      import math
+
+      def hypotenuse(a, b):
+          return math.sqrt(a ** 2 + b ** 2)
+
+      print(hypotenuse(3, 4))
+
+  - id: c5
+    type: concept
+    title: The Magnus formula
+    body: |
+      Meteorologists calculate dew point from temperature T (°C) and relative humidity RH (%)
+      with the **Magnus formula**:
+
+      **γ = ln(RH/100) + (b·T)/(c + T)**
+
+      **Td = (c·γ)/(b − γ)**
+
+      with constants **b = 17.625** and **c = 243.04**.
+
+      It's a two-step calculation, so in code you compute `gamma` first, then use it. Here's γ
+      for 25°C and 60% humidity:
+    code: |
+      import math
+
+      b = 17.625
+      c = 243.04
+      temp_c = 25
+      rh = 60
+
+      gamma = math.log(rh / 100) + (b * temp_c) / (c + temp_c)
+      print("gamma =", gamma)
+
+  - id: c6
+    type: write
+    title: Dew point function
+    body: |
+      Write `dewpoint_c(temp_c, rh)` that returns the dew point in °C using the Magnus formula:
+
+      **γ = ln(RH/100) + (b·T)/(c + T)**
+
+      **Td = (c·γ)/(b − γ)**
+
+      T is `temp_c`, RH is `rh`, and γ (gamma) is your own variable. `ln` is the natural log,
+      which is `math.log()` in Python.
+
+      Check: `dewpoint_c(25, 60)` should be about **16.7°C**.
+    starter: |
+      import math
+
+      def dewpoint_c(temp_c, rh):
+          b = 17.625
+          c = 243.04
+          # step 1: calculate gamma (the γ formula) and store it in a variable called gamma
+
+          # step 2: use gamma to calculate the dew point (the Td formula) and return it
+
+
+      print(dewpoint_c(25, 60))
+
+    tests:
+      - name: dewpoint_c(25, 60) ≈ 16.7
+        check: |
+          r = dewpoint_c(25, 60)
+          assert r is not None, "dewpoint_c returned None. Don't forget return!"
+          assert approx(r, 16.70, 0.05), f"dewpoint_c(25, 60) should be about 16.7, got {r}."
+      - name: At 100% humidity, dew point equals temperature
+        check: |
+          r = dewpoint_c(20, 100)
+          assert approx(r, 20, 0.01), f"dewpoint_c(20, 100) should be 20 (saturated air), got {r}."
+      - name: Works for cold air too
+        check: |
+          import math
+          g = math.log(0.5) + 17.625 * -5 / (243.04 - 5)
+          expected = 243.04 * g / (17.625 - g)
+          r = dewpoint_c(-5, 50)
+          assert approx(r, expected, 0.05), f"dewpoint_c(-5, 50) should be about {expected:.1f}, got {r}."
+    hints:
+      - "Step 1: `gamma = math.log(rh / 100) + (b * temp_c) / (c + temp_c)`"
+      - "Step 2: return `(c * gamma) / (b - gamma)`"
+      - |
+        ```python
+            gamma = math.log(rh / 100) + (b * temp_c) / (c + temp_c)
+            return (c * gamma) / (b - gamma)
+        ```
+        Both lines are indented inside the function.
+    solution: |
+      import math
+
+      def dewpoint_c(temp_c, rh):
+          b = 17.625
+          c = 243.04
+          gamma = math.log(rh / 100) + (b * temp_c) / (c + temp_c)
+          return (c * gamma) / (b - gamma)
+
+
+      print(dewpoint_c(25, 60))
+
+  - id: c7
+    type: write
+    title: Dew point in Fahrenheit
+    body: |
+      US forecasts give dew point in °F. Build `dewpoint_f(temp_f, rh)` by **combining functions**
+      that already exist:
+
+      1. convert `temp_f` to °C with `f_to_c`
+      2. get the dew point in °C with `dewpoint_c`
+      3. convert the answer back with `c_to_f`
+
+      A humid summer day: `dewpoint_f(86, 50)` should be about **65°F**. That's prime supercell fuel!
+    starter: |
+      import math
+
+      def f_to_c(temp_f):
+          return (temp_f - 32) * 5 / 9
+
+      def c_to_f(temp_c):
+          return temp_c * 9 / 5 + 32
+
+      def dewpoint_c(temp_c, rh):
+          b = 17.625
+          c = 243.04
+          gamma = math.log(rh / 100) + (b * temp_c) / (c + temp_c)
+          return (c * gamma) / (b - gamma)
+
+
+      def dewpoint_f(temp_f, rh):
+          # 1. convert temp_f to Celsius and store it in a variable
+          # 2. find the dew point in Celsius and store it
+          # 3. convert that dew point to Fahrenheit and return it
+
+
+      print(dewpoint_f(86, 50))
+
+    tests:
+      - name: dewpoint_f(86, 50) ≈ 65
+        check: |
+          import math
+          g = math.log(0.5) + 17.625 * 30 / (243.04 + 30)
+          expected = (243.04 * g / (17.625 - g)) * 9 / 5 + 32
+          r = dewpoint_f(86, 50)
+          assert r is not None, "dewpoint_f returned None. Don't forget return!"
+          assert approx(r, expected, 0.05), f"dewpoint_f(86, 50) should be about {expected:.1f}, got {r}."
+      - name: Saturated air
+        check: |
+          assert approx(dewpoint_f(50, 100), 50, 0.01), "At 100% humidity the dew point should equal the temperature."
+    hints:
+      - "Work in steps with variables: `temp_c = f_to_c(temp_f)`."
+      - Then `td_c = dewpoint_c(temp_c, rh)`, and finally return `c_to_f(td_c)`.
+      - |
+        ```python
+        def dewpoint_f(temp_f, rh):
+            temp_c = f_to_c(temp_f)
+            td_c = dewpoint_c(temp_c, rh)
+            return ______
+        ```
+    solution: |
+      import math
+
+      def f_to_c(temp_f):
+          return (temp_f - 32) * 5 / 9
+
+      def c_to_f(temp_c):
+          return temp_c * 9 / 5 + 32
+
+      def dewpoint_c(temp_c, rh):
+          b = 17.625
+          c = 243.04
+          gamma = math.log(rh / 100) + (b * temp_c) / (c + temp_c)
+          return (c * gamma) / (b - gamma)
+
+
+      def dewpoint_f(temp_f, rh):
+          temp_c = f_to_c(temp_f)
+          td_c = dewpoint_c(temp_c, rh)
+          return c_to_f(td_c)
+
+
+      print(dewpoint_f(86, 50))
+
+  - id: c8
+    type: challenge
+    title: "Bonus: run it backwards"
+    body: |
+      Now go the other way: given temperature and dew point (both °C), find the relative humidity.
+      Rearranging Magnus gives:
+
+      **RH = 100 · e^(b·Td/(c+Td)) / e^(b·T/(c+T))**
+
+      T is `temp_c` and Td is `dewpoint_c`. Write `relative_humidity(temp_c, dewpoint_c)`. Use
+      `math.exp(x)` for eˣ.
+
+      Check: `relative_humidity(25, 16.7)` should be about **60%**.
+    starter: |
+      import math
+
+      def relative_humidity(temp_c, dewpoint_c):
+          b = 17.625
+          c = 243.04
+          # 1. calculate the top of the fraction (the part with Td)
+          # 2. calculate the bottom (the same thing, but with T)
+          # 3. return 100 times top divided by bottom
+
+
+      print(relative_humidity(25, 16.7))
+
+    tests:
+      - name: relative_humidity(25, 16.7) ≈ 60
+        check: |
+          r = relative_humidity(25, 16.7)
+          assert approx(r, 60, 0.3), f"Should be about 60, got {r}."
+      - name: Equal temperature and dew point gives 100%
+        check: |
+          assert approx(relative_humidity(10, 10), 100, 0.01), "When T = Td the air is saturated: 100%."
+    hints:
+      - Compute the top and the bottom of the fraction separately.
+      - '`top = math.exp(b * dewpoint_c / (c + dewpoint_c))`, and `bottom` is the same with `temp_c`.'
+      - '`return 100 * top / bottom`'
+    solution: |
+      import math
+
+      def relative_humidity(temp_c, dewpoint_c):
+          b = 17.625
+          c = 243.04
+          top = math.exp(b * dewpoint_c / (c + dewpoint_c))
+          bottom = math.exp(b * temp_c / (c + temp_c))
+          return 100 * top / bottom
+
+
+      print(relative_humidity(25, 16.7))

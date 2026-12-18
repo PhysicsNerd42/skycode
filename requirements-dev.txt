@@ -1,0 +1,5 @@
+-r backend/requirements.txt
+-r runner/requirements.txt
+-r sandbox/requirements.txt
+pytest
+httpx

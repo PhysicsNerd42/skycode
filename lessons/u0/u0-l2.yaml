@@ -1,0 +1,177 @@
+title: Numbers vs. Text
+summary: Python treats 15 and "15" very differently. Learn why that matters.
+minutes: 6
+cards:
+  - id: c1
+    type: hook
+    emoji: 🔢
+    title: Weather data is mostly numbers
+    body: |
+      Temperature, pressure, wind speed, rainfall: nearly everything a weather station
+      measures is a **number**. But that data usually arrives mixed with **text**, like station IDs
+      and sky conditions.
+
+      Python treats numbers and text very differently. Mixing them up is the #1 beginner bug, so
+      let's see why.
+
+  - id: c2
+    type: concept
+    title: Math vs. text
+    body: |
+      Without quotes, Python sees a **number** and does math.
+      With quotes, it sees **text** and just glues the pieces together.
+
+      Run it and compare the two lines.
+    code: |
+      print(10 + 5)
+      print("10" + "5")
+
+  - id: c3
+    type: predict
+    title: Gluing text
+    body: What does this print?
+    code: |
+      print("Wind: " + "15" + " kt")
+    choices:
+      - "Wind: 15 kt"
+      - "Wind:15kt"
+      - "Wind: 20 kt"
+      - "An error"
+    answer: 0
+    explain: |
+      `+` glues strings together exactly as written, spaces included. That's why `"Wind: "` has a
+      space before the closing quote.
+
+      **kt** means knots, the wind speed unit used in aviation weather reports.
+
+  - id: c4
+    type: predict
+    title: Multiplying text
+    body: What does this print?
+    code: |
+      print("=" * 10)
+    choices:
+      - "=10"
+      - "=========="
+      - "0"
+      - "An error"
+    answer: 1
+    explain: |
+      `*` with a string **repeats** it. `"=" * 10` makes ten equals signs. That's handy for drawing
+      banners and dividers.
+
+  - id: c5
+    type: concept
+    title: Commas and math operators
+    body: |
+      A comma in `print()` shows several things with a **space** between them. Numbers and text
+      can be mixed this way.
+
+      Python's math operators:
+
+      | Operator | Meaning | Example | Result |
+      |---|---|---|---|
+      | `+` | add | `7 + 2` | `9` |
+      | `-` | subtract | `7 - 2` | `5` |
+      | `*` | multiply | `7 * 2` | `14` |
+      | `/` | divide | `7 / 2` | `3.5` |
+      | `**` | power | `7 ** 2` | `49` |
+
+      Python uses `**` for exponents, not `^`. You'll see why that matters later.
+    code: |
+      print("Temperature:", 41, "F")
+      print("Funnel clouds this hour:", 2 + 1)
+      print("Half of 75 is", 75 / 2)
+
+  - id: c6
+    type: fix
+    title: Text plus a number
+    body: |
+      This should print `High today: 75`, but Python refuses. Check it to read the error, then fix it.
+
+      There's more than one correct fix!
+    starter: |
+      print("High today: " + 75)
+    tests:
+      - name: Prints the high of 75
+        check: |
+          assert "High today" in output and "75" in output, "Your output should say: High today: 75"
+    hints:
+      - The error says you can't `+` a string and a number together.
+      - You could use a comma instead of `+` in `print()`, or put `75` in quotes so it becomes text.
+      - 'Try: `print("High today:", 75)`'
+    solution: |
+      print("High today:", 75)
+
+  - id: c7
+    type: write
+    title: Count the funnels
+    body: |
+      A storm spotter sees **3** funnel clouds in the first hour and **5** in the second hour.
+
+      Print `Funnel clouds:` followed by the total. **Let Python do the adding.** Don't type 8
+      yourself; write `3 + 5` in your code.
+    starter: |
+      # Print the words "Funnel clouds:" followed by the total.
+      # Let Python do the math: put the addition inside print(), with no quotes around it.
+
+    tests:
+      - name: Prints the total, 8
+        check: |
+          assert "Funnel clouds" in output, "Start your output with the words: Funnel clouds:"
+          assert "8" in output, "The total should be 8."
+      - name: Python did the math
+        check: |
+          assert "3" in code and "5" in code and "+" in code, "Make Python add 3 + 5 instead of typing 8."
+    hints:
+      - Use a comma in `print()` to show text and a number together.
+      - Put the math, `3 + 5`, right inside `print()`. No quotes around it, or it becomes text!
+      - '`print("Funnel clouds:", ___ + ___)`'
+    solution: |
+      print("Funnel clouds:", 3 + 5)
+
+  - id: c8
+    type: challenge
+    title: "Bonus: station banner"
+    body: |
+      Print this banner. Use `"=" * 10` for the top and bottom lines instead of typing all the
+      equals signs:
+
+      ```
+      ==========
+       {{station}} WX
+      ==========
+      ```
+    starter: |
+      # Top line: ten equals signs (repeat "=" instead of typing them all)
+
+      # Middle line: {{station}} WX
+
+      # Bottom line: same as the top
+
+    tests:
+      - name: Banner has 3 lines
+        check: |
+          assert len(lines) >= 3, "You need three lines."
+      - name: Top and bottom are 10 equals signs
+        check: |
+          assert lines[0] == "=" * 10 and lines[2] == "=" * 10, "The first and third lines should be exactly 10 = signs."
+      - name: Middle says {{station}} WX
+        check: |
+          assert lines[1] == "{{station}} WX", "The middle line should say {{station}} WX."
+      - name: Used * to repeat
+        check: |
+          assert "*" in code, 'Use "=" * 10 to make the lines.'
+    hints:
+      - You need three `print()` lines.
+      - '`print("=" * 10)` prints ten equals signs.'
+      - |
+        ```python
+        print("=" * 10)
+        print(" {{station}} WX")
+        print("=" * 10)
+        ```
+    solution: |
+      print("=" * 10)
+      print(" {{station}} WX")
+      print("=" * 10)

@@ -1,0 +1,287 @@
+kind: project
+title: "Storm Passage: 24 Hours at {{station}}"
+summary: "Putting it together: loop through a day of real-style observations and write the storm summary."
+minutes: 25
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌧️
+    title: "Mission: what did the storm do?"
+    body: |
+      A strong spring low-pressure system just swept through {{city}}. The station at
+      {{station}} logged a reading every hour for 24 hours: temperature, pressure, and peak wind gust.
+
+      Your boss at the forecast office wants a **storm summary**:
+
+      - How warm did it get, and when?
+      - How low did the pressure go, and when did the center pass?
+      - How many hours had advisory-level gusts?
+      - Did the pressure ever fall **rapidly** (2+ hPa in one hour)?
+      - What was the biggest 3-hour pressure fall?
+
+      You'll use lists, `for` loops, `range()`, accumulators, `if` inside loops, and functions.
+
+  - id: c2
+    type: project
+    title: Write the storm summary
+    body: |
+      The data lists are already filled in. **Index 0 is midnight**, index 13 is 1 PM, and so on.
+      So the index of a reading is the hour it was taken.
+
+      Write each helper function, then use them to print the summary. A few rules make this good
+      practice:
+
+      - Write `average`, `index_of_max`, and `index_of_min` with **loops** (no `max()`/`min()`/`sum()`
+        inside those three). You can use built-ins everywhere else.
+      - Every function should work for **any** list, not just these.
+    starter: |
+      # ============================================
+      #  STORM PASSAGE: 24 HOURS AT {{station}}
+      # ============================================
+
+      # ---- 1. The data (index = hour, 0 = midnight) ----
+      temps = [38, 37, 37, 36, 36, 37, 39, 42, 45, 48, 51, 53,
+               55, 56, 54, 50, 46, 43, 41, 40, 39, 38, 37, 36]          # °F
+      pressure = [1013.0, 1012.8, 1012.5, 1012.1, 1011.6, 1011.0,
+                  1010.2, 1009.3, 1008.1, 1006.8, 1005.1, 1003.0,
+                  1001.2, 999.9, 998.9, 998.6, 999.8, 1001.5,
+                  1003.1, 1004.4, 1005.5, 1006.3, 1007.0, 1007.6]   # hPa
+      gusts = [12, 10, 12, 14, 15, 18, 20, 22, 25, 28, 32, 38,
+               45, 52, 58, 49, 47, 40, 33, 28, 24, 20, 18, 15]          # mph
+
+
+      # ---- 2. Basic stats (use loops, not sum/max/min) ----
+      # average(values)       -> the mean of the list
+      # index_of_max(values)  -> the INDEX of the largest value
+      # index_of_min(values)  -> the INDEX of the smallest value
+
+
+
+      # ---- 3. Counting ----
+      # count_at_least(values, threshold) -> how many values are >= threshold
+
+
+
+      # ---- 4. Pressure tendency ----
+      # hourly_changes(values) -> list of hour-to-hour changes (rounded to 1 decimal)
+      # rapid_fall(values)     -> True if any one-hour change is -2.0 or lower
+      # max_3hr_fall(values)   -> biggest 3-hour fall, as a positive number, rounded to 1 decimal
+
+
+
+      # ---- 5. The storm summary ----
+      # Use your functions to print a summary like this:
+      #
+      #   {{station}} STORM SUMMARY
+      #   Average temperature: 43.1°F
+      #   Warmest: 56°F at hour 13
+      #   Lowest pressure: 998.6 hPa at hour 15
+      #   Hours with gusts 46+ mph: 4
+      #   Biggest 3-hour pressure fall: 5.6 hPa
+      #   PRESSURE FELL RAPIDLY       <- only if rapid_fall is True
+
+    tests:
+      - name: average, index_of_max, and index_of_min work
+        check: |
+          assert approx(average([1, 2, 3, 6]), 3), f"average([1, 2, 3, 6]) should be 3, got {average([1, 2, 3, 6])}"
+          assert approx(average(temps), 43.08, 0.01), f"average(temps) should be about 43.08, got {average(temps)}"
+          assert index_of_max([3, 9, 2, 7]) == 1, f"index_of_max([3, 9, 2, 7]) should be 1, got {index_of_max([3, 9, 2, 7])}"
+          assert index_of_min([3, 9, 2, 7]) == 2, f"index_of_min([3, 9, 2, 7]) should be 2, got {index_of_min([3, 9, 2, 7])}"
+          assert index_of_max(temps) == 13 and index_of_min(pressure) == 15, "Check index_of_max(temps) (13) and index_of_min(pressure) (15)."
+      - name: The basic stats use loops
+        check: |
+          import ast
+          tree = ast.parse(code)
+          for node in ast.walk(tree):
+              if isinstance(node, ast.FunctionDef) and node.name in ("average", "index_of_max", "index_of_min"):
+                  inner = {n.func.id for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+                  bad = inner & {"sum", "max", "min"}
+                  assert not bad, f"{node.name} uses {', '.join(sorted(bad))}(). Practice the loop version instead!"
+                  assert any(isinstance(n, (ast.For, ast.While)) for n in ast.walk(node)), f"{node.name} should use a loop."
+      - name: count_at_least counts gust hours
+        check: |
+          assert count_at_least(gusts, 46) == 4, f"count_at_least(gusts, 46) should be 4, got {count_at_least(gusts, 46)}"
+          assert count_at_least([1, 5, 5, 9], 5) == 3, "count_at_least([1, 5, 5, 9], 5) should be 3 (the threshold counts)."
+      - name: Pressure tendency functions
+        check: |
+          ch = hourly_changes(pressure)
+          assert ch is not None and len(ch) == 23, "hourly_changes(pressure) should return 23 changes."
+          assert ch[10] == -2.1, f"The change into hour 11 should be -2.1, got {ch[10]}"
+          assert rapid_fall(pressure) is True, "rapid_fall(pressure) should be True (there's a -2.1 hPa hour)."
+          assert rapid_fall([1000, 999, 998]) is False, "rapid_fall([1000, 999, 998]) should be False."
+          assert approx(max_3hr_fall(pressure), 5.6, 0.01), f"max_3hr_fall(pressure) should be 5.6, got {max_3hr_fall(pressure)}"
+      - name: The summary has all the numbers
+        check: |
+          for value, what in [("43.1", "average temperature"), ("56", "warmest temperature"), ("13", "warmest hour"),
+                              ("998.6", "lowest pressure"), ("15", "hour of lowest pressure"),
+                              ("5.6", "biggest 3-hour fall")]:
+              assert value in output, f"I couldn't find the {what} ({value}) in your summary."
+          import re
+          assert "4" in re.findall(r"\d+(?:\.\d+)?", output), "Include the number of hours with gusts 46+ mph (4)."
+      - name: The summary flags the rapid fall
+        check: |
+          assert "RAPID" in output.upper(), "Print a line saying the pressure fell rapidly (only when rapid_fall is True)."
+    hints:
+      - |
+        For `index_of_max`, keep track of the **index** of the best value so far:
+        start with `best = 0`, loop `for i in range(1, len(values))`, and update `best` when
+        `values[i] > values[best]`.
+      - |
+        `rapid_fall` can loop over `hourly_changes(values)` and `return True` as soon as it sees a change
+        `<= -2.0`, then `return False` after the loop. For the summary, store results in variables
+        first: `warm_hour = index_of_max(temps)`, then `temps[warm_hour]` is the temperature.
+      - |
+        ```python
+        def average(values):
+            total = 0
+            for v in values:
+                total = total + v
+            return total / len(values)
+
+        def index_of_max(values):
+            best = 0
+            for i in range(1, len(values)):
+                if values[i] > values[best]:
+                    best = i
+            return best
+
+        low_hour = index_of_min(pressure)
+        print(f"Lowest pressure: {pressure[low_hour]} hPa at hour {low_hour}")
+        if rapid_fall(pressure):
+            print("PRESSURE FELL RAPIDLY")
+        ```
+    solution: |
+      # ============================================
+      #  STORM PASSAGE: 24 HOURS AT {{station}}
+      # ============================================
+
+      # ---- 1. The data (index = hour, 0 = midnight) ----
+      temps = [38, 37, 37, 36, 36, 37, 39, 42, 45, 48, 51, 53,
+               55, 56, 54, 50, 46, 43, 41, 40, 39, 38, 37, 36]          # °F
+      pressure = [1013.0, 1012.8, 1012.5, 1012.1, 1011.6, 1011.0,
+                  1010.2, 1009.3, 1008.1, 1006.8, 1005.1, 1003.0,
+                  1001.2, 999.9, 998.9, 998.6, 999.8, 1001.5,
+                  1003.1, 1004.4, 1005.5, 1006.3, 1007.0, 1007.6]   # hPa
+      gusts = [12, 10, 12, 14, 15, 18, 20, 22, 25, 28, 32, 38,
+               45, 52, 58, 49, 47, 40, 33, 28, 24, 20, 18, 15]          # mph
+
+
+      # ---- 2. Basic stats (use loops, not sum/max/min) ----
+      def average(values):
+          total = 0
+          for v in values:
+              total = total + v
+          return total / len(values)
+
+      def index_of_max(values):
+          best = 0
+          for i in range(1, len(values)):
+              if values[i] > values[best]:
+                  best = i
+          return best
+
+      def index_of_min(values):
+          best = 0
+          for i in range(1, len(values)):
+              if values[i] < values[best]:
+                  best = i
+          return best
+
+
+      # ---- 3. Counting ----
+      def count_at_least(values, threshold):
+          count = 0
+          for v in values:
+              if v >= threshold:
+                  count = count + 1
+          return count
+
+
+      # ---- 4. Pressure tendency ----
+      def hourly_changes(values):
+          changes = []
+          for i in range(1, len(values)):
+              changes.append(round(values[i] - values[i - 1], 1))
+          return changes
+
+      def rapid_fall(values):
+          for change in hourly_changes(values):
+              if change <= -2.0:
+                  return True
+          return False
+
+      def max_3hr_fall(values):
+          falls = []
+          for i in range(3, len(values)):
+              falls.append(values[i - 3] - values[i])
+          return round(max(falls), 1)
+
+
+      # ---- 5. The storm summary ----
+      warm_hour = index_of_max(temps)
+      low_hour = index_of_min(pressure)
+
+      print("{{station}} STORM SUMMARY")
+      print(f"Average temperature: {round(average(temps), 1)}°F")
+      print(f"Warmest: {temps[warm_hour]}°F at hour {warm_hour}")
+      print(f"Lowest pressure: {pressure[low_hour]} hPa at hour {low_hour}")
+      print(f"Hours with gusts 46+ mph: {count_at_least(gusts, 46)}")
+      print(f"Biggest 3-hour pressure fall: {max_3hr_fall(pressure)} hPa")
+      if rapid_fall(pressure):
+          print("PRESSURE FELL RAPIDLY")
+
+  - id: c3
+    type: challenge
+    title: "Stretch goal: a text graph"
+    body: |
+      You can draw a quick graph with nothing but text. Print one line per hour showing the gust as
+      a bar of `#` characters, **one `#` per 2 mph** (use `//`). Mark advisory hours (46+ mph) with a
+      `⚠️` at the end of the line.
+
+      For example, hour 13 (52 mph) looks like this:
+
+      ```
+      13 ########################## ⚠️
+      ```
+    starter: |
+      gusts = [12, 10, 12, 14, 15, 18, 20, 22, 25, 28, 32, 38,
+               45, 52, 58, 49, 47, 40, 33, 28, 24, 20, 18, 15]
+
+      # print one line per hour
+
+    tests:
+      - name: One line per hour
+        check: |
+          bar_lines = [ln for ln in lines if "#" in ln]
+          assert len(bar_lines) == 24, f"Expected 24 lines with bars, found {len(bar_lines)}."
+      - name: Bars are the right length
+        check: |
+          bar_lines = [ln for ln in lines if "#" in ln]
+          assert bar_lines[14].count("#") == 29, f"Hour 14 (58 mph) should have 29 #s, got {bar_lines[14].count('#')}."
+          assert bar_lines[1].count("#") == 5, f"Hour 1 (10 mph) should have 5 #s, got {bar_lines[1].count('#')}."
+      - name: Only advisory hours get ⚠️
+        check: |
+          warned = [i for i, ln in enumerate(ln for ln in lines if "#" in ln) if "⚠" in ln]
+          assert warned == [13, 14, 15, 16], f"Hours 13–16 should have ⚠️, you marked {warned}."
+    hints:
+      - Loop with `for hour in range(len(gusts)):` so you have both the hour and `gusts[hour]`.
+      - '`"#" * (gusts[hour] // 2)` makes the bar.'
+      - |
+        ```python
+        for hour in range(len(gusts)):
+            bar = "#" * (gusts[hour] // 2)
+            if gusts[hour] >= 46:
+                print(hour, bar, "⚠️")
+            else:
+                print(hour, bar)
+        ```
+    solution: |
+      gusts = [12, 10, 12, 14, 15, 18, 20, 22, 25, 28, 32, 38,
+               45, 52, 58, 49, 47, 40, 33, 28, 24, 20, 18, 15]
+
+      for hour in range(len(gusts)):
+          bar = "#" * (gusts[hour] // 2)
+          if gusts[hour] >= 46:
+              print(hour, bar, "⚠️")
+          else:
+              print(hour, bar)

@@ -1,0 +1,379 @@
+title: "Analogs: Days That Looked Like Today"
+summary: Find past mornings that looked like this one, and see what they did next.
+minutes: 11
+cards:
+  - id: c1
+    type: hook
+    emoji: 🔍
+    title: History rhymes
+    body: |
+      Climatology only knows the **date**. It says the same thing on a calm sunny morning and on a
+      morning with a storm on the way.
+
+      A smarter idea, used by forecasters since before computers: find past mornings that **looked like
+      this morning**, and count how many of them turned rainy. Those look-alike days are called
+      **analogs**.
+
+      If 50 of 76 look-alike mornings got rain by evening, today's chance is 50 ÷ 76 ≈ 66%.
+
+  - id: c2
+    type: concept
+    title: "This morning's fingerprint"
+    body: |
+      Here is the 12Z observation on our practice morning, **November 18**, as a dictionary:
+
+      ```python
+      today = {"doy": 322, "temp_f": 50, "dewpt_f": 44, "pressure_mb": 1009.5, "pres_change_3h": -1.7}
+      ```
+
+      Three readings make a good **fingerprint** for rain:
+
+      | Reading | Why it matters |
+      |---|---|
+      | `pressure_mb` | low pressure goes with storms, high pressure with fair weather |
+      | `pres_change_3h` | **falling** pressure means a storm is coming (your barometer from Unit 4!) |
+      | **dew point spread** = T − T<sub>d</sub> | a small spread means moist air, close to making clouds (Unit 2's cloud base) |
+
+      The file doesn't have a spread column, but you can make one: subtracting two columns subtracts
+      them row by row, like the `decade` column you made in Unit 9.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      today = {"doy": 322, "temp_f": 50, "dewpt_f": 44, "pressure_mb": 1009.5, "pres_change_3h": -1.7}
+
+      df["spread"] = df["temp_f"] - df["dewpt_f"]
+      print(df[["date", "temp_f", "dewpt_f", "spread"]].head())
+      print("today's spread:", today["temp_f"] - today["dewpt_f"])
+
+  - id: c3
+    type: concept
+    title: Close enough
+    body: |
+      No day in history matches **exactly**, so we allow a **tolerance**. A past morning is an analog if
+      **all** of these are true:
+
+      - **| P − P<sub>today</sub> | ≤ 4** (pressure within 4 mb)
+      - **| ΔP − ΔP<sub>today</sub> | ≤ 1.5** (3-hour change within 1.5 mb)
+      - **| S − S<sub>today</sub> | ≤ 4** (dew point spread within 4°F)
+      - and it's within **30 days** of today's date (a November storm isn't like a July storm)
+
+      Each line becomes one True/False column with `.abs()`, and `&` joins them, just like the tornado
+      filters in Unit 9. The `season` function from the last lesson (with the New Year fix) handles the
+      date.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      today = {"doy": 322, "temp_f": 50, "dewpt_f": 44, "pressure_mb": 1009.5, "pres_change_3h": -1.7}
+
+      # season from the last lesson (ready to use, with the New Year fix)
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      days = season(df, today["doy"], 30)
+      close_pressure = (days["pressure_mb"] - today["pressure_mb"]).abs() <= 4
+      falling_alike = (days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5
+      print(len(days), "days in season")
+      print(len(days[close_pressure]), "with pressure within 4 mb")
+      print(len(days[close_pressure & falling_alike]), "with pressure AND pressure change alike")
+
+  - id: c4
+    type: predict
+    title: Which ones count?
+    body: |
+      Today: pressure **1009.5**, change **−1.7**, spread **6**. How many of these five mornings are
+      analogs? (Check every rule for each row.)
+    code: |
+      import pandas as pd
+
+      days = pd.DataFrame({
+          "pressure_mb":    [1011.0, 1015.0, 1008.0, 1006.5, 1010.0],
+          "pres_change_3h": [-1.2,   -2.0,    0.5,   -2.5,   -1.0],
+          "spread":         [7,       5,      6,      9,      12],
+      })
+      match = days[((days["pressure_mb"] - 1009.5).abs() <= 4)
+                   & ((days["pres_change_3h"] - (-1.7)).abs() <= 1.5)
+                   & ((days["spread"] - 6).abs() <= 4)]
+      print(len(match))
+    choices: ["2", "3", "1", "5"]
+    answer: 0
+    explain: |
+      Row 1 passes everything. Row 2's pressure is 5.5 mb off. Row 3's pressure is **rising** (2.2 mb off).
+      Row 4 passes (3, 0.8, and 3 are all inside the limits). Row 5's spread is 6°F off. That leaves
+      **2** analogs.
+
+  - id: c5
+    type: fix
+    title: Only the lower ones?
+    body: |
+      This should find **76** analogs for today, but it finds 106. It lets in mornings with pressure
+      far **below** today's. Why? Compare the pressure rule with the other two.
+    starter: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      today = {"doy": 322, "temp_f": 50, "dewpt_f": 44, "pressure_mb": 1009.5, "pres_change_3h": -1.7}
+
+      # season from the last lesson (ready to use)
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      days = season(df, today["doy"], 30)
+      spread = days["temp_f"] - days["dewpt_f"]
+      match = days[((days["pressure_mb"] - today["pressure_mb"]) <= 4)
+                   & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5)
+                   & ((spread - 6).abs() <= 4)]
+      print(len(match), "analogs")
+    tests:
+      - name: Finds the 76 analogs
+        check: |
+          assert len(match) == 76, f"Expected 76 analogs, got {len(match)}"
+    hints:
+      - A morning at 990 mb gives 990 − 1009.5 = −19.5, and −19.5 ≤ 4 is True!
+      - The distance has to ignore the sign. What do the other two rules have that this one doesn't?
+      - "Add `.abs()` after `(days[\"pressure_mb\"] - today[\"pressure_mb\"])`."
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      today = {"doy": 322, "temp_f": 50, "dewpt_f": 44, "pressure_mb": 1009.5, "pres_change_3h": -1.7}
+
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      days = season(df, today["doy"], 30)
+      spread = days["temp_f"] - days["dewpt_f"]
+      match = days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4)
+                   & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5)
+                   & ((spread - 6).abs() <= 4)]
+      print(len(match), "analogs")
+
+  - id: c6
+    type: write
+    title: The analog forecast
+    body: |
+      Write `analog_probability(df, today, window=30)` that returns **two values**: the chance of rain
+      among the analogs, and how many analogs there were.
+
+      **P(rain) = (analogs that rained) ÷ (number of analogs)**
+
+      To return two values, separate them with a comma: `return p, n`. To catch both, do the same on the
+      left side: `p, n = analog_probability(df, today)`.
+
+      Use the four rules from "Close enough". Work out today's spread from `today["temp_f"]` and
+      `today["dewpt_f"]`. If there are **no** analogs, return `0, 0` (dividing by zero would crash).
+
+      Print the result for `today`. You should get about 66% from 76 analogs, much higher than the 20%
+      climatology gave. This morning looks stormy!
+    starter: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      today = {"doy": 322, "temp_f": 50, "dewpt_f": 44, "pressure_mb": 1009.5, "pres_change_3h": -1.7}
+
+      # season from the last lesson (ready to use)
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+
+      # analog_probability(df, today, window=30):
+      #   1. get the days in season
+      #   2. work out the spread for those days, and today's spread
+      #   3. keep the days that pass all three tolerance rules
+      #   4. if none passed, return 0, 0
+      #   5. otherwise return the rain chance and the number of analogs
+
+
+      # print the result for today
+
+    tests:
+      - name: Today → about 0.658 from 76 analogs
+        check: |
+          result = analog_probability(df, today)
+          assert isinstance(result, tuple) and len(result) == 2, "Return two values: `return p, n`"
+          p, n = result
+          assert n == 76, f"Expected 76 analogs, got {n}"
+          assert approx(p, 0.658, 0.002), f"Expected about 0.658, got {p}"
+      - name: A fair July morning → about 0.192
+        check: |
+          july = {"doy": 190, "temp_f": 68, "dewpt_f": 60, "pressure_mb": 1021.0, "pres_change_3h": 1.2}
+          p, n = analog_probability(df, july)
+          assert n == 302 and approx(p, 0.192, 0.002), f"Expected (0.192, 302), got ({p}, {n})"
+      - name: No analogs → 0, 0
+        check: |
+          weird = {"doy": 200, "temp_f": 90, "dewpt_f": 20, "pressure_mb": 960.0, "pres_change_3h": -9.0}
+          assert tuple(analog_probability(df, weird)) == (0, 0), "With no analogs, return 0, 0"
+    hints:
+      - |
+        Start with `days = season(df, today["doy"], window)` and
+        `spread = days["temp_f"] - days["dewpt_f"]`. Copy the filter from "Only the lower ones?", but
+        use today's spread instead of 6.
+      - "`if len(match) == 0:` → `return 0, 0`. Otherwise `return match[\"rained\"].mean(), len(match)`."
+      - |
+        ```python
+        def analog_probability(df, today, window=30):
+            days = season(df, today["doy"], window)
+            spread = days["temp_f"] - days["dewpt_f"]
+            today_spread = today["temp_f"] - today["dewpt_f"]
+            match = days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4)
+                         & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= ____)
+                         & ((spread - ____).abs() <= 4)]
+            if len(match) == 0:
+                return 0, 0
+            return ____, len(match)
+        ```
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      today = {"doy": 322, "temp_f": 50, "dewpt_f": 44, "pressure_mb": 1009.5, "pres_change_3h": -1.7}
+
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      def analog_probability(df, today, window=30):
+          days = season(df, today["doy"], window)
+          spread = days["temp_f"] - days["dewpt_f"]
+          today_spread = today["temp_f"] - today["dewpt_f"]
+          match = days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4)
+                       & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5)
+                       & ((spread - today_spread).abs() <= 4)]
+          if len(match) == 0:
+              return 0, 0
+          return match["rained"].mean(), len(match)
+
+      p, n = analog_probability(df, today)
+      print(f"{p:.0%} chance of rain, from {n} analogs")
+
+  - id: c7
+    type: concept
+    title: How many is enough?
+    body: |
+      Make the tolerances **4 times tighter** and the analogs look even more like today. But there are
+      only **2** of them, and 1 of the 2 rained, so the forecast says 50%.
+
+      Would you trust 50% from 2 days over 66% from 76 days? It's like flipping a coin twice, getting
+      2 heads, and deciding the coin always lands heads. **Small samples are noisy.**
+
+      That's the analog forecaster's trade-off:
+
+      - **tight** tolerances → analogs that really look like today, but few of them
+      - **loose** tolerances → lots of analogs, but some don't look much like today
+
+      A common rule: don't trust analogs unless there are **at least 10**. Fewer than that, and you fall
+      back on climatology.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      today = {"doy": 322, "temp_f": 50, "dewpt_f": 44, "pressure_mb": 1009.5, "pres_change_3h": -1.7}
+
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      days = season(df, 322, 30)
+      spread = days["temp_f"] - days["dewpt_f"]
+      for scale in [0.25, 0.5, 1, 2]:
+          match = days[((days["pressure_mb"] - 1009.5).abs() <= 4 * scale)
+                       & ((days["pres_change_3h"] + 1.7).abs() <= 1.5 * scale)
+                       & ((spread - 6).abs() <= 4 * scale)]
+          print(f"tolerances x{scale}: {len(match):4} analogs, {match['rained'].mean():.0%} rained")
+
+  - id: c8
+    type: challenge
+    title: "Bonus: widen until there are enough"
+    body: |
+      Some mornings are rare, like a deep storm in late February with pressure at **988 mb**, falling
+      **4.5 mb** in 3 hours. With the normal tolerances there is only **one** analog.
+
+      `find_analogs(df, today, scale)` is ready to use: it multiplies every tolerance by `scale`.
+
+      Write `widen(df, today)` that starts with `scale = 1` and, **while** there are fewer than 30
+      analogs, adds 0.5 to `scale` and tries again (a `while` loop, like the weather balloon in Unit 4).
+      Return three values: the rain chance, the number of analogs, and the scale it ended on.
+    starter: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      storm = {"doy": 60, "temp_f": 34, "dewpt_f": 33, "pressure_mb": 988.0, "pres_change_3h": -4.5}
+
+      # season and find_analogs (ready to use)
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      def find_analogs(df, today, scale):
+          days = season(df, today["doy"], 30)
+          spread = days["temp_f"] - days["dewpt_f"]
+          today_spread = today["temp_f"] - today["dewpt_f"]
+          return days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4 * scale)
+                      & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5 * scale)
+                      & ((spread - today_spread).abs() <= 4 * scale)]
+
+
+      # widen(df, today):
+      #   1. start scale at 1 and find the analogs
+      #   2. while there are fewer than 30: make scale 0.5 bigger and find them again
+      #   3. return the rain chance, how many analogs, and the scale
+
+
+      # print widen(df, storm)
+
+    tests:
+      - name: The February storm widens to x3.0 (36 analogs, 69%)
+        check: |
+          p, n, scale = widen(df, storm)
+          assert scale == 3.0 and n == 36, f"Expected scale 3.0 with 36 analogs, got scale {scale} with {n}"
+          assert approx(p, 0.6944, 0.001), f"Expected about 0.694, got {p}"
+      - name: An ordinary morning doesn't need widening
+        check: |
+          today = {"doy": 322, "temp_f": 50, "dewpt_f": 44, "pressure_mb": 1009.5, "pres_change_3h": -1.7}
+          p, n, scale = widen(df, today)
+          assert scale == 1 and n == 76, f"Expected scale 1 with 76 analogs, got scale {scale} with {n}"
+    hints:
+      - "Start with `scale = 1` and `match = find_analogs(df, today, scale)`."
+      - "`while len(match) < 30:` then, inside, add 0.5 to scale and call `find_analogs` again."
+      - |
+        ```python
+        def widen(df, today):
+            scale = 1
+            match = find_analogs(df, today, scale)
+            while len(match) < ____:
+                scale = scale + ____
+                match = find_analogs(df, today, scale)
+            return match["rained"].mean(), len(match), scale
+        ```
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("lga_days.csv")
+      storm = {"doy": 60, "temp_f": 34, "dewpt_f": 33, "pressure_mb": 988.0, "pres_change_3h": -4.5}
+
+      def season(df, doy, window):
+          d = (df["doy"] - doy) % 365
+          return df[(d <= window) | (d >= 365 - window)]
+
+      def find_analogs(df, today, scale):
+          days = season(df, today["doy"], 30)
+          spread = days["temp_f"] - days["dewpt_f"]
+          today_spread = today["temp_f"] - today["dewpt_f"]
+          return days[((days["pressure_mb"] - today["pressure_mb"]).abs() <= 4 * scale)
+                      & ((days["pres_change_3h"] - today["pres_change_3h"]).abs() <= 1.5 * scale)
+                      & ((spread - today_spread).abs() <= 4 * scale)]
+
+      def widen(df, today):
+          scale = 1
+          match = find_analogs(df, today, scale)
+          while len(match) < 30:
+              scale = scale + 0.5
+              match = find_analogs(df, today, scale)
+          return match["rained"].mean(), len(match), scale
+
+      print(widen(df, storm))

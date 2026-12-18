@@ -1,0 +1,185 @@
+title: "DataFrames: The Tornado Database"
+summary: Load 75 years of real Oklahoma tornado records with pandas and start asking questions.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🗃️
+    title: Every tornado since 1950
+    body: |
+      The **Storm Prediction Center** keeps a record of every tornado in the United States since
+      1950: date, time, rating, injuries, deaths, where it touched down, where it lifted, how long and
+      wide its path was. That's over **70,000 tornadoes**.
+
+      SkyCode has two versions of this real database ready for you:
+
+      | File | What's in it |
+      |---|---|
+      | `ok_tornadoes.csv` | Oklahoma only (about 4,400 tornadoes) |
+      | `tornadoes.csv` | the whole U.S. (about 72,000) |
+
+      A **CSV** ("comma-separated values") file is a spreadsheet saved as plain text. To work with it,
+      meteorologists and data scientists everywhere use a library called **pandas**.
+
+  - id: c2
+    type: concept
+    title: read_csv
+    body: |
+      `pd.read_csv("file.csv")` loads a CSV into a **DataFrame**: a table with named columns and
+      numbered rows. `.head()` shows the first 5 rows.
+
+      (`import pandas as pd` is the standard nickname, just like `plt`.)
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+      print(df.head())
+
+  - id: c3
+    type: concept
+    title: Size and columns
+    body: |
+      `df.shape` is **(rows, columns)**. That's a **tuple**: a list that can't be changed. `df.columns` lists the column names.
+
+      | Column | Meaning |
+      |---|---|
+      | `magnitude` | F-scale (before 2007) or EF-scale rating, 0–5. **−9 means unrated** |
+      | `time_cst` | start time in Central Standard Time (SPC's convention) |
+      | `length_mi`, `width_yd` | path length in miles, width in yards |
+      | `start_lat`… `end_lon` | where it touched down and lifted |
+
+      ⚠️ Each tornado appears **once**, under the state where it **started**. A tornado that crossed from
+      Texas into Oklahoma is listed under TX.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+      print(df.shape)
+      print(list(df.columns))
+
+  - id: c4
+    type: concept
+    title: Columns are Series
+    body: |
+      `df["fatalities"]` gives you one column, called a **Series**. Series have built-in math:
+      `.sum()`, `.mean()`, `.max()`, `.min()`, and `.count()`. No loop needed!
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+      print("Injuries:", df["injuries"].sum())
+      print("Average path length:", round(df["length_mi"].mean(), 1), "miles")
+      print("Widest path:", df["width_yd"].max(), "yards")
+
+  - id: c5
+    type: predict
+    title: Reading shape
+    body: |
+      `print(df.shape)` prints `(4372, 15)`. How many tornadoes are in the file?
+    choices:
+      - "15"
+      - "4372"
+      - "4387"
+      - "65,580"
+    answer: 1
+    explain: |
+      Shape is **(rows, columns)**. Each row is one tornado, so there are 4,372 tornadoes, each
+      described by 15 columns.
+
+  - id: c6
+    type: write
+    title: Oklahoma by the numbers
+    body: |
+      Load `ok_tornadoes.csv` and make these variables:
+
+      - `total`: how many tornadoes are in the file
+      - `deaths`: total fatalities
+      - `longest`: the longest path length in miles
+
+      Then print a one-line summary using them.
+    starter: |
+      import pandas as pd
+
+      # 1. load ok_tornadoes.csv into a DataFrame
+
+      # 2. total: count the rows
+
+      # 3. deaths: add up the "fatalities" column
+
+      # 4. longest: the biggest value in the "length_mi" column
+
+      # 5. print a one-line summary using the three variables
+
+    tests:
+      - name: total
+        check: |
+          assert total == 4372, f"total should be 4372, got {total}"
+      - name: deaths
+        check: |
+          assert deaths == 449, f"deaths should be 449, got {deaths}"
+      - name: longest
+        check: |
+          assert longest == 170.5, f"longest should be 170.5 miles, got {longest}"
+      - name: Printed a summary
+        check: |
+          assert "4372" in output.replace(",", "") and "449" in output and "170.5" in output, "Print a summary that includes all three numbers."
+    hints:
+      - '`df = pd.read_csv("ok_tornadoes.csv")`, then `len(df)` (or `df.shape[0]`) counts the rows.'
+      - '`deaths = df["fatalities"].sum()` and `longest = df["length_mi"].max()`'
+      - |
+        ```python
+        df = pd.read_csv("ok_tornadoes.csv")
+        total = len(df)
+        deaths = df["fatalities"].sum()
+        longest = df["length_mi"].max()
+        print(f"{total} tornadoes, {deaths} deaths, longest path {longest} miles")
+        ```
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+      total = len(df)
+      deaths = df["fatalities"].sum()
+      longest = df["length_mi"].max()
+      print(f"{total} tornadoes, {deaths} deaths, longest path {longest} miles")
+
+  - id: c7
+    type: challenge
+    title: "Bonus: the whole country"
+    body: |
+      Load `tornadoes.csv` (all U.S. tornadoes) and print:
+
+      - the total number of tornadoes
+      - how many were rated **5** (F5 or EF5, the most violent)
+
+      Tip: `(df["magnitude"] == 5).sum()` counts the rows where that's True. (True counts as 1.)
+    starter: |
+      import pandas as pd
+
+      # 1. load tornadoes.csv
+      # 2. print how many tornadoes (rows) there are
+      # 3. print how many have a magnitude of 5
+
+    tests:
+      - name: Total U.S. tornadoes
+        check: |
+          assert "71813" in output.replace(",", ""), "Print the total number of tornadoes in tornadoes.csv (71,813)."
+      - name: Violent tornadoes
+        check: |
+          import re
+          assert "59" in re.findall(r"\d+", output), "Print how many were rated 5 (59)."
+    hints:
+      - '`us = pd.read_csv("tornadoes.csv")` then `len(us)`.'
+      - '`(us["magnitude"] == 5).sum()`'
+      - |
+        ```python
+        us = pd.read_csv("tornadoes.csv")
+        print(len(us), "tornadoes")
+        print((us["magnitude"] == 5).sum(), "rated 5")
+        ```
+    solution: |
+      import pandas as pd
+
+      us = pd.read_csv("tornadoes.csv")
+      print(len(us), "tornadoes")
+      print((us["magnitude"] == 5).sum(), "rated 5")

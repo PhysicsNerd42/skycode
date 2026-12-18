@@ -1,0 +1,179 @@
+title: Fahrenheit, Celsius, Kelvin
+summary: Convert between the three temperature scales, and see why parentheses matter.
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌡️
+    title: Three scales, one atmosphere
+    body: |
+      US forecasts use **°F**. Most of the world, and all of science, uses **°C**. And the
+      physics equations inside forecast models use **Kelvin (K)**, where 0 K is absolute zero.
+
+      As a meteorologist you'll convert between them constantly. Let's teach Python to do it.
+
+  - id: c2
+    type: concept
+    title: °F to °C
+    body: |
+      You may already know the formula:
+
+      **C = (F − 32) × 5/9**
+
+      In Python, `*` means multiply and `/` means divide. Python follows the **same order of
+      operations** you learned in math (PEMDAS), so the parentheses work just like on paper.
+    code: |
+      temp_f = 41
+      temp_c = (temp_f - 32) * 5 / 9
+      print(temp_c)
+
+  - id: c3
+    type: predict
+    title: Forget the parentheses
+    body: What does this print? (Think about order of operations.)
+    code: |
+      print(41 - 32 * 5 / 9)
+    choices:
+      - "5.0"
+      - "23.22222222222222"
+      - "-12.5"
+      - "An error"
+    answer: 1
+    explain: |
+      Without parentheses, Python does `32 * 5 / 9` first (≈ 17.78), *then* subtracts it from 41.
+      Same rules as in math class: multiplication and division before subtraction.
+
+      This is a very common bug in real science code. When in doubt, add parentheses.
+
+  - id: c4
+    type: concept
+    title: Rounding and Kelvin
+    body: |
+      Long decimals are messy. `round(value, digits)` rounds a number:
+      `round(5.5555, 1)` gives `5.6`.
+
+      To get Kelvin, add 273.15 to Celsius: **K = C + 273.15**
+    code: |
+      temp_f = 72
+      temp_c = (temp_f - 32) * 5 / 9
+      temp_k = temp_c + 273.15
+
+      print("Celsius:", round(temp_c, 1))
+      print("Kelvin:", round(temp_k, 1))
+
+  - id: c5
+    type: fix
+    title: Wrong answer, no error
+    body: |
+      Some bugs don't cause an error. The code runs but gives the **wrong answer**. Those are the
+      sneaky ones!
+
+      50°F should be exactly **10°C**, but this prints something else. Fix it.
+    starter: |
+      temp_f = 50
+      temp_c = temp_f - 32 * 5 / 9
+      print(temp_c)
+    tests:
+      - name: temp_c is 10
+        check: |
+          assert approx(temp_c, 10), f"temp_c should be 10.0, but it's {temp_c}. Check the order of operations."
+    hints:
+      - Run it. Is the answer close to 10?
+      - Python is doing `32 * 5 / 9` before the subtraction.
+      - Put parentheses around `temp_f - 32`.
+    solution: |
+      temp_f = 50
+      temp_c = (temp_f - 32) * 5 / 9
+      print(temp_c)
+
+  - id: c6
+    type: write
+    title: A hot July afternoon
+    body: |
+      It's a hot July afternoon in {{city}}: **95°F**. Convert it with the two formulas
+      from this lesson:
+
+      **C = (F − 32) × 5/9**
+
+      **K = C + 273.15**
+
+      To turn a formula into code, swap each letter for its variable (F is `temp_f`, C is `temp_c`,
+      K is `temp_k`) and each math symbol for Python's (× is `*`, ÷ or / is `/`).
+
+      1. Store `95` in a variable called `temp_f`
+      2. Calculate `temp_c` (Celsius)
+      3. Calculate `temp_k` (Kelvin)
+      4. Print both, rounded to 1 decimal place
+    starter: |
+      temp_f = 95
+
+      # Step 2: calculate temp_c using the Celsius formula
+
+      # Step 3: calculate temp_k using the Kelvin formula
+
+      # Step 4: print temp_c and temp_k, each rounded to 1 decimal place
+
+    tests:
+      - name: temp_c is correct
+        check: |
+          assert approx(temp_c, 35.0), f"temp_c should be 35.0, but it's {temp_c}."
+      - name: temp_k is correct
+        check: |
+          assert approx(temp_k, 308.15), f"temp_k should be about 308.15, but it's {temp_k}."
+      - name: Printed the results
+        check: |
+          assert "35" in output and "308" in output, "Print both temp_c and temp_k."
+    hints:
+      - |
+        Translate **C = (F − 32) × 5/9** one piece at a time: C becomes `temp_c =`, F becomes `temp_f`, and × becomes `*`. Keep the parentheses!
+      - |
+        `temp_c = (temp_f - 32) * 5 / 9`. Kelvin uses `temp_c`, so calculate `temp_c` first. `round(temp_c, 1)` rounds to 1 decimal.
+      - |
+        ```python
+        temp_f = 95
+        temp_c = (temp_f - 32) * 5 / 9
+        temp_k = ______
+        print(round(temp_c, 1), round(temp_k, 1))
+        ```
+    solution: |
+      temp_f = 95
+      temp_c = (temp_f - 32) * 5 / 9
+      temp_k = temp_c + 273.15
+      print(round(temp_c, 1), round(temp_k, 1))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: up at 500 millibars"
+    body: |
+      Meteorologists study the atmosphere at different heights. At the **500 millibar** level
+      (about 18,000 ft up), winter temperatures over the northern United States are often around **−30°C**.
+
+      Store `-30` in `temp_c`, then convert it **to Fahrenheit** and store the result in `temp_f`.
+      The formula goes the other way:
+
+      **F = C × 9/5 + 32**
+
+      (F is `temp_f` and C is `temp_c`.) Print the result. Fun fact: try −40 afterward. It's the one
+      temperature that's the same in both scales!
+    starter: |
+      temp_c = -30
+
+      # convert temp_c to Fahrenheit and store it in temp_f
+
+      # print temp_f
+
+    tests:
+      - name: temp_f is correct
+        check: |
+          assert approx(temp_f, -22), f"temp_f should be -22.0, but it's {temp_f}."
+      - name: Printed it
+        check: |
+          assert "-22" in output, "Print temp_f."
+    hints:
+      - "Multiply by 9/5 first, then add 32. Python's order of operations handles this without parentheses."
+      - '`temp_f = temp_c * 9 / 5 + 32`'
+      - Then `print(temp_f)`.
+    solution: |
+      temp_c = -30
+      temp_f = temp_c * 9 / 5 + 32
+      print(temp_f)

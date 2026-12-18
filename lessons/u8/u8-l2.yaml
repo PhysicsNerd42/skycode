@@ -1,0 +1,207 @@
+title: Several Lines and a Legend
+summary: Compare temperature and dew point on one graph with colors, markers, and a legend.
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: 🎨
+    title: The most important gap in meteorology
+    body: |
+      Meteorologists almost always plot **temperature and dew point together**. The gap between
+      the two lines tells a story: a wide gap means dry air, and a narrow gap means humid air,
+      with fog or low clouds possible.
+
+      On a severe weather day you'll often see dew points jump into the upper 60s as moist air
+      surges north. That's fuel for storms.
+
+  - id: c2
+    type: concept
+    title: Two lines, one legend
+    body: |
+      Call `plt.plot` more than once before `plt.show()` to draw several lines on the same graph. Give
+      each a `label=`, then call `plt.legend()` to show the key.
+    code: |
+      import matplotlib.pyplot as plt
+
+      hours = list(range(12))
+      temps = [38, 37, 37, 36, 36, 37, 39, 42, 45, 48, 51, 53]
+      dewpoints = [30, 30, 31, 31, 32, 33, 35, 38, 41, 44, 47, 50]
+
+      plt.plot(hours, temps, label="Temperature")
+      plt.plot(hours, dewpoints, label="Dew point")
+      plt.legend()
+      plt.title("Moisture surging in")
+      plt.show()
+
+  - id: c3
+    type: concept
+    title: Colors, markers, and style
+    body: |
+      | Keyword | Examples |
+      |---|---|
+      | `color=` | `"red"`, `"green"`, `"tab:blue"`, `"#ff8800"` |
+      | `marker=` | `"o"` circle, `"s"` square, `"^"` triangle |
+      | `linestyle=` | `"-"` solid, `"--"` dashed, `":"` dotted |
+      | `linewidth=` | `2`, `3` |
+
+      `plt.grid(True)` adds grid lines that make values easier to read. Meteograms traditionally show
+      temperature in **red** and dew point in **green**.
+    code: |
+      import matplotlib.pyplot as plt
+
+      hours = list(range(12))
+      temps = [38, 37, 37, 36, 36, 37, 39, 42, 45, 48, 51, 53]
+      dewpoints = [30, 30, 31, 31, 32, 33, 35, 38, 41, 44, 47, 50]
+
+      plt.plot(hours, temps, color="red", marker="o", label="Temperature")
+      plt.plot(hours, dewpoints, color="green", linestyle="--", label="Dew point")
+      plt.grid(True)
+      plt.legend()
+      plt.show()
+
+  - id: c4
+    type: predict
+    title: No labels
+    body: |
+      What does `plt.legend()` show if neither `plt.plot` call has a `label=`?
+    choices:
+      - "Line 1 and Line 2"
+      - "An empty legend (or none at all), with a warning"
+      - "The variable names"
+      - "A crash"
+    answer: 1
+    explain: |
+      Matplotlib only puts labeled lines in the legend. With no labels it has nothing to show, so you
+      get no legend and a warning. The legend can't guess what your data means. You have to tell it!
+
+  - id: c5
+    type: write
+    title: The week ahead
+    body: |
+      Plot this week's forecast **highs and lows** on one graph:
+
+      - highs in **red** with label `"High"`, lows in **blue** with label `"Low"`
+      - circle markers (`"o"`) on both
+      - a legend, a grid, a title, and a y-axis label in °F
+    starter: |
+      import matplotlib.pyplot as plt
+
+      days = ["Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue"]
+      highs = [48, 52, 57, 61, 50, 44, 47]
+      lows = [33, 38, 44, 49, 35, 29, 31]
+
+      # 1. plot the highs: red, circle markers, label "High"
+      # 2. plot the lows: blue, circle markers, label "Low"
+      # 3. add a legend, a grid, a title, and a y-axis label in °F
+      # 4. show the plot
+
+    tests:
+      - name: Two lines, highs and lows
+        check: |
+          assert plots, "I don't see a graph."
+          ax = plots[-1]["axes"][0]
+          ys = [ln["y"] for ln in ax["lines"]]
+          assert highs in ys and lows in ys, "Plot both the highs and the lows."
+      - name: Red highs, blue lows, circle markers
+        check: |
+          ax = plots[-1]["axes"][0]
+          by_y = {tuple(ln["y"]): ln for ln in ax["lines"]}
+          hi, lo = by_y[tuple(highs)], by_y[tuple(lows)]
+          assert hi["color"] in ("red", "r", "#ff0000", "tab:red"), f"The highs should be red (got {hi['color']!r})."
+          assert lo["color"] in ("blue", "b", "#0000ff", "tab:blue"), f"The lows should be blue (got {lo['color']!r})."
+          assert hi["marker"] == "o" and lo["marker"] == "o", 'Use marker="o" on both lines.'
+      - name: Legend with High and Low
+        check: |
+          leg = plots[-1]["axes"][0]["legend"]
+          assert "High" in leg and "Low" in leg, f"The legend should say High and Low (it says {leg})."
+      - name: Grid, title, and °F label
+        check: |
+          ax = plots[-1]["axes"][0]
+          assert ax["grid"], "Turn on the grid with plt.grid(True)."
+          assert ax["title"], "Add a title."
+          assert "°F" in ax["ylabel"] or "F)" in ax["ylabel"], "Label the y-axis with °F."
+    hints:
+      - You can use the `days` list as the x values. Matplotlib puts the text labels along the axis.
+      - '`plt.plot(days, highs, color="red", marker="o", label="High")`'
+      - |
+        ```python
+        plt.plot(days, highs, color="red", marker="o", label="High")
+        plt.plot(days, lows, color="blue", marker="o", label="Low")
+        plt.legend()
+        plt.grid(True)
+        plt.title("{{station}} 7-day forecast")
+        plt.ylabel("Temperature (°F)")
+        plt.show()
+        ```
+    solution: |
+      import matplotlib.pyplot as plt
+
+      days = ["Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue"]
+      highs = [48, 52, 57, 61, 50, 44, 47]
+      lows = [33, 38, 44, 49, 35, 29, 31]
+
+      plt.plot(days, highs, color="red", marker="o", label="High")
+      plt.plot(days, lows, color="blue", marker="o", label="Low")
+      plt.legend()
+      plt.grid(True)
+      plt.title("{{station}} 7-day forecast")
+      plt.ylabel("Temperature (°F)")
+      plt.show()
+
+  - id: c6
+    type: challenge
+    title: "Bonus: the freezing line"
+    body: |
+      `plt.axhline(y)` draws a horizontal line all the way across the graph. Add a **dashed** line at
+      **32°F** labeled `"Freezing"` to your highs-and-lows graph, so it's easy to spot nights below
+      freezing.
+    starter: |
+      import matplotlib.pyplot as plt
+
+      days = ["Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue"]
+      highs = [48, 52, 57, 61, 50, 44, 47]
+      lows = [33, 38, 44, 49, 35, 29, 31]
+
+      # 1. plot the highs and lows (like the last card)
+      # 2. add a dashed horizontal line at 32 labeled "Freezing"
+      # 3. add the legend, then show the plot
+
+    tests:
+      - name: Dashed line at 32
+        check: |
+          assert plots, "I don't see a graph."
+          lines_ = plots[-1]["axes"][0]["lines"]
+          flat = [ln for ln in lines_ if ln["y"] == [32.0, 32.0]]
+          assert flat, "Add plt.axhline(32, ...)."
+          assert flat[0]["linestyle"] == "--", 'Make it dashed with linestyle="--".'
+      - name: Labeled Freezing in the legend
+        check: |
+          assert "Freezing" in plots[-1]["axes"][0]["legend"], 'Give it label="Freezing" and call plt.legend().'
+      - name: Highs and lows still there
+        check: |
+          ys = [ln["y"] for ln in plots[-1]["axes"][0]["lines"]]
+          assert highs in ys and lows in ys, "Keep the highs and lows lines."
+    hints:
+      - '`plt.axhline(32, linestyle="--", label="Freezing")`'
+      - Call it before `plt.legend()` so it shows up in the legend.
+      - |
+        ```python
+        plt.plot(days, highs, color="red", marker="o", label="High")
+        plt.plot(days, lows, color="blue", marker="o", label="Low")
+        plt.axhline(32, color="gray", linestyle="--", label="Freezing")
+        plt.legend()
+        plt.show()
+        ```
+    solution: |
+      import matplotlib.pyplot as plt
+
+      days = ["Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue"]
+      highs = [48, 52, 57, 61, 50, 44, 47]
+      lows = [33, 38, 44, 49, 35, 29, 31]
+
+      plt.plot(days, highs, color="red", marker="o", label="High")
+      plt.plot(days, lows, color="blue", marker="o", label="Low")
+      plt.axhline(32, color="gray", linestyle="--", label="Freezing")
+      plt.legend()
+      plt.title("{{station}} 7-day forecast")
+      plt.show()

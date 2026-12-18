@@ -1,0 +1,207 @@
+title: range() and Falling Pressure
+summary: Loop over positions, compare neighbors, and spot a storm on the barometer.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 📉
+    title: The barometer knows first
+    body: |
+      Long before the first raindrop, a strengthening storm shows up as **falling pressure**. The
+      faster it falls, the stronger the storm. Weather stations even add a remark, **PRESFR**
+      ("pressure falling rapidly"), when it drops about **2 hPa or more in an hour**.
+
+      To measure *change*, you need to compare each reading to the one **before** it. That means
+      looping over **positions**, not just values.
+
+  - id: c2
+    type: concept
+    title: range()
+    body: |
+      `range(n)` produces the numbers 0, 1, 2, … up to **but not including** n.
+      `range(start, stop)` starts somewhere else.
+    code: |
+      for i in range(4):
+          print("hour", i)
+
+      print("---")
+      for i in range(2, 5):
+          print("hour", i)
+
+  - id: c3
+    type: predict
+    title: range with a start
+    body: What does this print?
+    code: |
+      for i in range(1, 4):
+          print(i)
+    choices:
+      - "1 2 3 4 (one per line)"
+      - "1 2 3 (one per line)"
+      - "0 1 2 3 (one per line)"
+      - "4"
+    answer: 1
+    explain: |
+      `range(1, 4)` starts at 1 and stops **before** 4. The stop number is never included, just like
+      slices.
+
+  - id: c4
+    type: concept
+    title: Comparing neighbors
+    body: |
+      `range(len(readings))` gives every index. To compare each reading to the previous one, start at
+      **1** so that `i - 1` is always a real index.
+    code: |
+      pressure = [1012.4, 1012.1, 1011.5, 1010.6]
+
+      for i in range(1, len(pressure)):
+          change = pressure[i] - pressure[i - 1]
+          print(f"hour {i}: {round(change, 1)} hPa")
+
+  - id: c5
+    type: predict
+    title: Why start at 1?
+    body: |
+      If the loop above used `range(len(pressure))` instead, the first time through `i` would be 0.
+      What would `pressure[i - 1]` be?
+    choices:
+      - "An IndexError"
+      - "pressure[0]"
+      - "The last reading, pressure[-1]"
+      - "0"
+    answer: 2
+    explain: |
+      `0 - 1` is `-1`, and `pressure[-1]` is the **last** item. There's no crash, just a wrong
+      answer: you'd be comparing the first hour to the last one. Bugs that don't crash are the
+      sneakiest kind.
+
+  - id: c6
+    type: write
+    title: Hourly pressure changes
+    body: |
+      Write two functions:
+
+      1. `hourly_changes(pressure)` returns a list of the change from each hour to the next, each
+         **rounded to 1 decimal place**. A list of 12 readings gives 11 changes:
+
+         **change = this hour's pressure − the previous hour's pressure**
+
+      2. `biggest_drop(pressure)` returns the **largest one-hour fall** as a positive number. For
+         a fall from 1009.2 to 1007.0, that's `2.2`.
+
+      You can call `hourly_changes` inside `biggest_drop`.
+    starter: |
+      pressure = [1012.4, 1012.1, 1011.5, 1010.6, 1009.2, 1007.0,
+                  1005.4, 1004.5, 1004.3, 1005.1, 1006.8, 1008.1]
+
+
+      def hourly_changes(pressure):
+          # 1. start an empty list of changes
+          # 2. loop over the indexes, starting at 1 (so there's always a previous hour)
+          #    work out the change, round it to 1 decimal, and append it
+          # 3. return the list
+
+
+      def biggest_drop(pressure):
+          # the biggest drop is the most negative change
+          # find it, then flip its sign so the answer is positive
+
+
+      print(hourly_changes(pressure))
+      print(biggest_drop(pressure))
+
+    tests:
+      - name: hourly_changes returns 11 rounded changes
+        check: |
+          r = hourly_changes(pressure)
+          assert r is not None, "hourly_changes returned None. Did you return the list?"
+          assert len(r) == 11, f"12 readings should give 11 changes, got {len(r)}."
+          assert r[:5] == [-0.3, -0.6, -0.9, -1.4, -2.2], f"The first five changes should be [-0.3, -0.6, -0.9, -1.4, -2.2], got {r[:5]}"
+          assert r[-1] == 1.3, f"The last change should be 1.3, got {r[-1]}"
+      - name: hourly_changes works on other lists
+        check: |
+          assert hourly_changes([1000, 1001, 999]) == [1, -2], f"hourly_changes([1000, 1001, 999]) gave {hourly_changes([1000, 1001, 999])}"
+      - name: biggest_drop finds the largest fall
+        check: |
+          assert approx(biggest_drop(pressure), 2.2, 0.01), f"biggest_drop should be 2.2, got {biggest_drop(pressure)}"
+          assert approx(biggest_drop([1000, 997, 995, 996]), 3.0, 0.01), "For [1000, 997, 995, 996] the biggest drop is 3."
+    hints:
+      - '`for i in range(1, len(pressure)):` then `changes.append(round(pressure[i] - pressure[i - 1], 1))`'
+      - The biggest drop is the **most negative** change. `min()` finds it, and a minus sign makes it positive.
+      - |
+        ```python
+        def biggest_drop(pressure):
+            return -min(hourly_changes(pressure))
+        ```
+    solution: |
+      pressure = [1012.4, 1012.1, 1011.5, 1010.6, 1009.2, 1007.0,
+                  1005.4, 1004.5, 1004.3, 1005.1, 1006.8, 1008.1]
+
+
+      def hourly_changes(pressure):
+          changes = []
+          for i in range(1, len(pressure)):
+              changes.append(round(pressure[i] - pressure[i - 1], 1))
+          return changes
+
+
+      def biggest_drop(pressure):
+          return -min(hourly_changes(pressure))
+
+
+      print(hourly_changes(pressure))
+      print(biggest_drop(pressure))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: the 3-hour tendency"
+    body: |
+      Official weather reports use the **3-hour pressure tendency**: the change from 3 hours ago to now.
+
+      Write `max_3hr_fall(pressure)` that returns the largest 3-hour fall as a positive number,
+      rounded to 1 decimal. Then print it for the list below. (Hint: compare `pressure[i]` with
+      `pressure[i - 3]`.)
+    starter: |
+      pressure = [1012.4, 1012.1, 1011.5, 1010.6, 1009.2, 1007.0,
+                  1005.4, 1004.5, 1004.3, 1005.1, 1006.8, 1008.1]
+
+      # define max_3hr_fall(pressure) here
+      #   loop from index 3 to the end
+      #   each 3-hour change is this hour's pressure minus the one 3 hours earlier
+      #   return the biggest fall as a positive number, rounded to 1 decimal
+
+
+      # print max_3hr_fall(pressure)
+
+    tests:
+      - name: max_3hr_fall is 5.2
+        check: |
+          assert approx(max_3hr_fall(pressure), 5.2, 0.01), f"Should be 5.2, got {max_3hr_fall(pressure)}"
+      - name: Works on another list
+        check: |
+          assert approx(max_3hr_fall([1000, 1000, 1000, 990, 1000]), 10, 0.01), "For [1000, 1000, 1000, 990, 1000] it should be 10."
+      - name: Printed the answer
+        check: |
+          assert "5.2" in output, "Print max_3hr_fall(pressure)."
+    hints:
+      - Start the loop at 3 so that `i - 3` is never negative.
+      - Track the biggest fall in a variable, or build a list of 3-hour changes and use `min()`.
+      - |
+        ```python
+        def max_3hr_fall(pressure):
+            changes = []
+            for i in range(3, len(pressure)):
+                changes.append(pressure[i] - pressure[i - 3])
+            return round(-min(changes), 1)
+        ```
+    solution: |
+      pressure = [1012.4, 1012.1, 1011.5, 1010.6, 1009.2, 1007.0,
+                  1005.4, 1004.5, 1004.3, 1005.1, 1006.8, 1008.1]
+
+      def max_3hr_fall(pressure):
+          changes = []
+          for i in range(3, len(pressure)):
+              changes.append(pressure[i] - pressure[i - 3])
+          return round(-min(changes), 1)
+
+      print(max_3hr_fall(pressure))

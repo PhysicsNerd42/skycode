@@ -1,0 +1,281 @@
+title: "JSON: The Language of Weather Data"
+summary: Turn JSON text into Python dictionaries, and dig through a National Weather Service alert.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 📨
+    title: How computers send weather
+    body: |
+      When the National Weather Service issues a Tornado Warning, it doesn't just go to TV stations.
+      It goes out over the internet as **JSON** (JavaScript Object Notation) to phone apps, sirens,
+      and thousands of other programs.
+
+      JSON looks almost exactly like Python dictionaries and lists. The difference: it arrives as
+      **text**, and you have to turn it into real Python objects first.
+
+  - id: c2
+    type: concept
+    title: json.loads
+    body: |
+      `json.loads(text)` ("load string") turns JSON text into Python dictionaries and lists.
+      `json.dumps(obj, indent=2)` goes the other way and makes nicely indented text.
+    code: |
+      import json
+
+      text = '{"station": "{{station}}", "temp_f": 41, "sky": ["FEW050"], "gusty": true}'
+      data = json.loads(text)
+
+      print(type(text).__name__, "->", type(data).__name__)
+      print(data["station"], data["sky"][0], data["gusty"])
+      print(json.dumps(data, indent=2))
+
+  - id: c3
+    type: predict
+    title: JSON vs. Python
+    body: |
+      In the example above, the JSON said `true` (lowercase). What did Python print for
+      `data["gusty"]`?
+    choices:
+      - "true"
+      - "True"
+      - "\"true\""
+      - "1"
+    answer: 1
+    explain: |
+      JSON writes `true`, `false`, and `null`. `json.loads` converts them to Python's `True`,
+      `False`, and `None`.
+
+  - id: c4
+    type: concept
+    title: Digging into an alert
+    body: |
+      This is shaped like a real alert from **api.weather.gov**. The alerts are in a list called
+      `"features"`, and the useful details are inside each feature's `"properties"`.
+    code: |
+      import json
+
+      text = """
+      {"features": [
+        {"id": "a1", "properties": {"event": "Tornado Warning", "severity": "Extreme", "areaDesc": "{{far_area}}"}},
+        {"id": "a2", "properties": {"event": "Wind Advisory", "severity": "Moderate", "areaDesc": "{{near_area}}"}}
+      ]}
+      """
+      alerts = json.loads(text)
+
+      first = alerts["features"][0]
+      print(first["properties"]["event"])
+
+      for feature in alerts["features"]:
+          props = feature["properties"]
+          print("-", props["event"], "for", props["areaDesc"])
+
+  - id: c5
+    type: fix
+    title: Can't index text
+    body: |
+      This crashes with a `TypeError`. The JSON is still just a string. Turn it into Python data
+      first.
+    starter: |
+      import json
+
+      text = '{"station": "{{station}}", "observation": {"temp_f": 41}}'
+      print(text["observation"]["temp_f"])
+    tests:
+      - name: Prints 41
+        check: |
+          assert "41" in output, f"It should print 41. Your output: {output.strip()!r}"
+      - name: Uses json.loads
+        check: |
+          assert "loads" in calls, "Use json.loads to parse the text."
+    hints:
+      - '`text` is a string. You can''t look up keys in a string.'
+      - '`data = json.loads(text)`, then use `data` instead of `text`.'
+      - |
+        ```python
+        data = json.loads(text)
+        print(data["observation"]["temp_f"])
+        ```
+    solution: |
+      import json
+
+      text = '{"station": "{{station}}", "observation": {"temp_f": 41}}'
+      data = json.loads(text)
+      print(data["observation"]["temp_f"])
+
+  - id: c6
+    type: write
+    title: Which alerts are for {{state}}?
+    body: |
+      The starter has a trimmed copy of the alerts feed. Write:
+
+      1. `events(alerts)` returns a list of every alert's event name, in order
+      2. `alerts_for(alerts, state)` returns a list of **headlines** for alerts whose `areaDesc`
+         contains that state code (like `"{{state}}"`)
+
+      `alerts` is the already-parsed dictionary.
+    starter: |
+      import json
+
+      text = """
+      {"features": [
+        {"id": "mock-alert-1", "properties": {"event": "Tornado Warning", "severity": "Extreme",
+          "areaDesc": "{{far_area}}",
+          "headline": "Tornado Warning issued for {{far_counties}} counties until 6:15 PM CDT"}},
+        {"id": "mock-alert-2", "properties": {"event": "Severe Thunderstorm Watch", "severity": "Severe",
+          "areaDesc": "{{city}}, {{state}}",
+          "headline": "Severe Thunderstorm Watch until 9 PM"}},
+        {"id": "mock-alert-3", "properties": {"event": "Wind Advisory", "severity": "Moderate",
+          "areaDesc": "{{near_area}}",
+          "headline": "Wind Advisory until 7 PM"}}
+      ]}
+      """
+      alerts = json.loads(text)
+
+
+      def events(alerts):
+          # your code here
+
+
+      def alerts_for(alerts, state):
+          # your code here
+
+
+      print(events(alerts))
+      print(alerts_for(alerts, "{{state}}"))
+    tests:
+      - name: events lists every event
+        check: |
+          r = events(alerts)
+          assert r == ["Tornado Warning", "Severe Thunderstorm Watch", "Wind Advisory"], f"Got {r}"
+      - name: alerts_for {{state}}
+        check: |
+          r = alerts_for(alerts, "{{state}}")
+          assert r == ["Severe Thunderstorm Watch until 9 PM"], f"Got {r}"
+      - name: alerts_for other states
+        check: |
+          assert alerts_for(alerts, "{{near_state}}") == ["Wind Advisory until 7 PM"], f"Got {alerts_for(alerts, '{{near_state}}')}"
+          assert alerts_for(alerts, "{{quiet_state}}") == [], "No {{quiet_state}} alerts → empty list."
+    hints:
+      - Loop `for feature in alerts["features"]:` and get `feature["properties"]` each time.
+      - '`if state in props["areaDesc"]:` then append `props["headline"]`.'
+      - |
+        ```python
+        def alerts_for(alerts, state):
+            result = []
+            for feature in alerts["features"]:
+                props = feature["properties"]
+                if state in props["areaDesc"]:
+                    result.append(props["headline"])
+            return result
+        ```
+    solution: |
+      import json
+
+      text = """
+      {"features": [
+        {"id": "mock-alert-1", "properties": {"event": "Tornado Warning", "severity": "Extreme",
+          "areaDesc": "{{far_area}}",
+          "headline": "Tornado Warning issued for {{far_counties}} counties until 6:15 PM CDT"}},
+        {"id": "mock-alert-2", "properties": {"event": "Severe Thunderstorm Watch", "severity": "Severe",
+          "areaDesc": "{{city}}, {{state}}",
+          "headline": "Severe Thunderstorm Watch until 9 PM"}},
+        {"id": "mock-alert-3", "properties": {"event": "Wind Advisory", "severity": "Moderate",
+          "areaDesc": "{{near_area}}",
+          "headline": "Wind Advisory until 7 PM"}}
+      ]}
+      """
+      alerts = json.loads(text)
+
+
+      def events(alerts):
+          names = []
+          for feature in alerts["features"]:
+              names.append(feature["properties"]["event"])
+          return names
+
+
+      def alerts_for(alerts, state):
+          result = []
+          for feature in alerts["features"]:
+              props = feature["properties"]
+              if state in props["areaDesc"]:
+                  result.append(props["headline"])
+          return result
+
+
+      print(events(alerts))
+      print(alerts_for(alerts, "{{state}}"))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: the most serious alert"
+    body: |
+      NWS severity levels, from most to least serious: `Extreme`, `Severe`, `Moderate`, `Minor`.
+
+      Write `most_serious(alerts)` that returns the **event name** of the most serious alert. Tip: put
+      the levels in a list and use `levels.index(severity)` to get a rank (lower = more serious).
+    starter: |
+      import json
+
+      alerts = json.loads("""
+      {"features": [
+        {"properties": {"event": "Wind Advisory", "severity": "Moderate"}},
+        {"properties": {"event": "Tornado Warning", "severity": "Extreme"}},
+        {"properties": {"event": "Severe Thunderstorm Watch", "severity": "Severe"}}
+      ]}
+      """)
+
+      # define most_serious(alerts) here
+      #   1. make a list of the four severity levels, most serious first
+      #   2. loop over the alerts, keeping track of the most serious one so far
+      #      (a smaller position in the levels list means more serious)
+      #   3. return that alert's event name
+
+
+      # print most_serious(alerts)
+
+    tests:
+      - name: Finds the Tornado Warning
+        check: |
+          assert most_serious(alerts) == "Tornado Warning", f"Got {most_serious(alerts)!r}"
+      - name: Works on other feeds
+        check: |
+          other = {"features": [{"properties": {"event": "Frost Advisory", "severity": "Minor"}},
+                                {"properties": {"event": "Flood Watch", "severity": "Severe"}}]}
+          assert most_serious(other) == "Flood Watch", f"Got {most_serious(other)!r}"
+    hints:
+      - '`levels = ["Extreme", "Severe", "Moderate", "Minor"]`'
+      - Keep track of the best feature so far, and compare `levels.index(...)` of each one's severity.
+      - |
+        ```python
+        def most_serious(alerts):
+            levels = ["Extreme", "Severe", "Moderate", "Minor"]
+            best = alerts["features"][0]["properties"]
+            for feature in alerts["features"]:
+                props = feature["properties"]
+                if levels.index(props["severity"]) < levels.index(best["severity"]):
+                    best = props
+            return best["event"]
+        ```
+    solution: |
+      import json
+
+      alerts = json.loads("""
+      {"features": [
+        {"properties": {"event": "Wind Advisory", "severity": "Moderate"}},
+        {"properties": {"event": "Tornado Warning", "severity": "Extreme"}},
+        {"properties": {"event": "Severe Thunderstorm Watch", "severity": "Severe"}}
+      ]}
+      """)
+
+      def most_serious(alerts):
+          levels = ["Extreme", "Severe", "Moderate", "Minor"]
+          best = alerts["features"][0]["properties"]
+          for feature in alerts["features"]:
+              props = feature["properties"]
+              if levels.index(props["severity"]) < levels.index(best["severity"]):
+                  best = props
+          return best["event"]
+
+      print(most_serious(alerts))

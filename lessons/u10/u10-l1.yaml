@@ -1,0 +1,194 @@
+title: "Real Programs: main() and __name__"
+summary: How real Python programs are organized, and what that mysterious `if __name__ == "__main__":` line does.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🏗️
+    title: From exercises to programs
+    body: |
+      So far your code has been exercises: some functions, and some lines at the bottom that use them.
+      Real programs, like the ones you'll download and run on your own computer, follow a standard
+      layout that every Python programmer recognizes:
+
+      ```python
+      """What this program does."""      # 1. a docstring
+      import requests                      # 2. imports
+
+      STATION = "{{station}}"                     # 3. settings (CONSTANTS in capitals)
+
+      def get_data(): ...                  # 4. functions
+      def analyze(): ...
+
+      def main():                          # 5. main() runs the show
+          ...
+
+      if __name__ == "__main__":           # 6. the "run me" switch
+          main()
+      ```
+
+      This lesson explains that last, strange-looking line.
+
+  - id: c2
+    type: concept
+    title: Every file has a __name__
+    body: |
+      Python secretly creates a variable called `__name__` (two underscores on each side) in every
+      file. Its value depends on **how the file is being used**:
+
+      - When you **run** the file (pressing ▶ Run, or typing `python storm_desk.py` in a terminal),
+        `__name__` is `"__main__"`.
+      - When another program **imports** the file to borrow its functions, `__name__` is the file's
+        name instead, like `"storm_desk"`.
+    code: |
+      print("My __name__ is:", __name__)
+
+  - id: c3
+    type: concept
+    title: Why it matters
+    body: |
+      Imagine your friend writes a program and wants to reuse your `dewpoint_f()` function with
+      `from storm_desk import dewpoint_f`. If your file calls `main()` at the bottom with no check,
+      importing it would **run your whole program**: downloading data, printing a report, popping up
+      charts. Not what they wanted!
+
+      `if __name__ == "__main__":` means: *only run `main()` if this file is the program being run, not
+      when it's being borrowed.*
+
+      🔍 **SkyCode does this too.** In the capstone, **✓ Check** *imports* your code (so `__name__` is
+      `"student_code"`) and tests your functions one at a time with practice data. **▶ Run** *runs* it,
+      so `main()` goes and gets live weather.
+
+  - id: c4
+    type: predict
+    title: Imported or run?
+    body: |
+      This code is saved in a file called `briefing.py`. Another program runs `import briefing`. What
+      gets printed?
+    code: |
+      def main():
+          print("Here is the briefing!")
+
+      print("Loading briefing tools...")
+
+      if __name__ == "__main__":
+          main()
+    choices:
+      - "Nothing"
+      - "Loading briefing tools..."
+      - "Loading briefing tools... then Here is the briefing!"
+      - "Here is the briefing!"
+    answer: 1
+    explain: |
+      Importing runs the file's top-level code, so the `print("Loading...")` line runs. But
+      `__name__` is `"briefing"`, not `"__main__"`, so `main()` is skipped. This is why real programs
+      keep **all** their action inside functions.
+
+  - id: c5
+    type: predict
+    title: The double underscores
+    body: Which of these lines is written correctly?
+    choices:
+      - 'if name == "main":'
+      - 'if __name__ == "__main__":'
+      - 'if _name_ == "_main_":'
+      - 'if __name__ = "__main__":'
+    answer: 1
+    explain: |
+      Two underscores before **and** after, on both words, and `==` for comparing. Python programmers
+      call these "dunder" names, short for **d**ouble **under**score.
+
+  - id: c6
+    type: write
+    title: Organize the script
+    body: |
+      This works, but it's a messy script: everything runs at the top level. Reorganize it into a
+      real program:
+
+      1. Keep `STATION` and `TEMPS` as settings at the top
+      2. Write `average(values)` and `report(station, temps)`. `report` **returns** the report text.
+      3. Write `main()` that prints `report(STATION, TEMPS)`
+      4. Add the `if __name__ == "__main__":` switch
+
+      ✓ Check **imports** your code, so if anything prints when it's imported, that check fails.
+    as_module: true
+    starter: |
+      STATION = "{{station}}"
+      TEMPS = [41, 45, 52, 49, 38]
+
+      total = 0
+      for t in TEMPS:
+          total = total + t
+      avg = total / len(TEMPS)
+      print(f"{STATION}: {len(TEMPS)} readings, average {avg:.1f}°F, high {max(TEMPS)}°F")
+    tests:
+      - name: Nothing runs when the code is imported
+        check: |
+          assert output.strip() == "", f"Your code printed {output.strip()!r} when it was imported. Move all printing into main()."
+      - name: average and report work
+        check: |
+          assert approx(average([1, 2, 3, 6]), 3), "average([1, 2, 3, 6]) should be 3."
+          r = report("{{near_station}}", [30, 40])
+          assert r == "{{near_station}}: 2 readings, average 35.0°F, high 40°F", f"report('{{near_station}}', [30, 40]) returned {r!r}"
+      - name: main() prints the {{station}} report
+        check: |
+          import io, contextlib
+          buf = io.StringIO()
+          with contextlib.redirect_stdout(buf):
+              main()
+          assert "{{station}}: 5 readings, average 45.0°F, high 52°F" in buf.getvalue(), f"main() printed {buf.getvalue().strip()!r}"
+      - name: Has the __name__ switch
+        check: |
+          import re
+          assert re.search(r"if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", code), 'Add if __name__ == "__main__": at the bottom, with main() indented under it.'
+    hints:
+      - Turn the loop into `average(values)`, and turn the f-string into `report(station, temps)` that **returns** it.
+      - '`main()` is just `print(report(STATION, TEMPS))`.'
+      - |
+        ```python
+        def report(station, temps):
+            return f"{station}: {len(temps)} readings, average {average(temps):.1f}°F, high {max(temps)}°F"
+
+        def main():
+            print(report(STATION, TEMPS))
+
+        if __name__ == "__main__":
+            main()
+        ```
+    solution: |
+      STATION = "{{station}}"
+      TEMPS = [41, 45, 52, 49, 38]
+
+
+      def average(values):
+          total = 0
+          for v in values:
+              total = total + v
+          return total / len(values)
+
+
+      def report(station, temps):
+          return f"{station}: {len(temps)} readings, average {average(temps):.1f}°F, high {max(temps)}°F"
+
+
+      def main():
+          print(report(STATION, TEMPS))
+
+
+      if __name__ == "__main__":
+          main()
+
+  - id: c7
+    type: concept
+    title: "Sneak peek: the terminal"
+    body: |
+      On your own computer, you'll run programs from a **terminal** (also called the command line or
+      PowerShell): a window where you type commands instead of clicking.
+
+      ```
+      python storm_desk.py
+      ```
+
+      That one line runs your file, with `__name__` set to `"__main__"`. The **Beyond SkyCode** unit
+      at the end of the course walks you through it step by step: installing Python, the terminal,
+      and `pip`.

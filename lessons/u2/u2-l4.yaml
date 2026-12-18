@@ -1,0 +1,208 @@
+title: Building a Station Report
+summary: Default values, scope, and functions working together, plus a tornado rule of thumb.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 📋
+    title: Small tools, big program
+    body: |
+      Real forecasting software isn't one giant blob of code. It's **many small functions** that
+      each do one job well, combined into something bigger.
+
+      That's what you'll do now: build a mini {{station}} station report out of the functions you've
+      learned to write.
+
+  - id: c2
+    type: concept
+    title: Default parameter values
+    body: |
+      A parameter can have a **default value**. If the caller leaves that argument out, the
+      default is used.
+    code: |
+      def kt_to_mph(kt, digits=1):
+          return round(kt * 1.15078, digits)
+
+      print(kt_to_mph(25))      # uses digits=1
+      print(kt_to_mph(25, 3))   # overrides it
+
+  - id: c3
+    type: predict
+    title: Defaults
+    body: What does this print?
+    code: |
+      def station_name(code="{{station}}"):
+          return "Station " + code
+
+      print(station_name())
+      print(station_name("{{near_station}}"))
+    choices:
+      - "Station {{station}}, then Station {{near_station}}"
+      - "Station {{station}}, then Station {{station}}"
+      - "Station , then Station {{near_station}}"
+      - "An error on the first call"
+    answer: 0
+    explain: |
+      The first call gives no argument, so `code` uses its default, `"{{station}}"`. The second call
+      passes `"{{near_station}}"` ({{near_city}}).
+
+  - id: c4
+    type: predict
+    title: What happens inside, stays inside
+    body: What does this print?
+    code: |
+      def set_temp():
+          temp = 99
+          return temp
+
+      temp = 41
+      set_temp()
+      print(temp)
+    choices:
+      - "99"
+      - "41"
+      - "None"
+      - "An error"
+    answer: 1
+    explain: |
+      Variables created *inside* a function belong only to that function. This is called
+      **scope**. The `temp` inside `set_temp` is a different box from the `temp` outside.
+      Also, the returned 99 wasn't stored anywhere, so it was thrown away.
+
+  - id: c5
+    type: write
+    title: The station report
+    body: |
+      The helper functions are already written. Finish `station_report(temp_f, rh, wind_kt)` so it
+      **returns** a string like:
+
+      ```
+      {{station}}: 41°F, dew point 30°F, wind 12 kt (13.8 mph)
+      ```
+
+      Use `dewpoint_f` and `kt_to_mph`, round the dew point to a whole number with `round()`,
+      and build the text with an f-string.
+    starter: |
+      import math
+
+      def f_to_c(temp_f):
+          return (temp_f - 32) * 5 / 9
+
+      def c_to_f(temp_c):
+          return temp_c * 9 / 5 + 32
+
+      def dewpoint_f(temp_f, rh):
+          t = f_to_c(temp_f)
+          gamma = math.log(rh / 100) + (17.625 * t) / (243.04 + t)
+          return c_to_f((243.04 * gamma) / (17.625 - gamma))
+
+      def kt_to_mph(kt, digits=1):
+          return round(kt * 1.15078, digits)
+
+
+      def station_report(temp_f, rh, wind_kt, station="{{station}}"):
+          # 1. find the dew point with dewpoint_f, rounded to a whole number
+          # 2. convert the wind to mph with kt_to_mph
+          # 3. build the report text with an f-string and return it
+
+
+      print(station_report(41, 65, 12))
+
+    tests:
+      - name: Returns a string (not None)
+        check: |
+          r = station_report(41, 65, 12)
+          assert r is not None, "station_report returned None. Use return, not print."
+          assert isinstance(r, str), "station_report should return text (a string)."
+      - name: Includes the station and temperature
+        check: |
+          r = station_report(41, 65, 12)
+          assert "{{station}}" in r and "41" in r, f"Your report: {r!r}. It should include {{station}} and 41."
+      - name: Includes the rounded dew point
+        check: |
+          r = station_report(41, 65, 12)
+          assert "30" in r, f"Your report: {r!r}. The dew point for 41°F at 65% is about 30°F."
+          r2 = station_report(86, 50, 5)
+          assert "65" in r2, "For 86°F at 50% humidity the dew point should round to 65."
+      - name: Includes wind in kt and mph
+        check: |
+          r = station_report(41, 65, 12)
+          assert "12" in r and "13.8" in r, f"Your report: {r!r}. Include 12 kt and 13.8 mph."
+      - name: Uses the station parameter
+        check: |
+          r = station_report(36, 70, 18, "{{near_station}}")
+          assert "{{near_station}}" in r, "When a different station is passed in, the report should use it."
+    hints:
+      - Calculate the dew point and the mph first, and store them in variables inside the function.
+      - '`dp = round(dewpoint_f(temp_f, rh))` and `mph = kt_to_mph(wind_kt)`'
+      - |
+        ```python
+            dp = round(dewpoint_f(temp_f, rh))
+            mph = kt_to_mph(wind_kt)
+            return f"{station}: {temp_f}°F, dew point {dp}°F, wind {wind_kt} kt ({mph} mph)"
+        ```
+    solution: |
+      import math
+
+      def f_to_c(temp_f):
+          return (temp_f - 32) * 5 / 9
+
+      def c_to_f(temp_c):
+          return temp_c * 9 / 5 + 32
+
+      def dewpoint_f(temp_f, rh):
+          t = f_to_c(temp_f)
+          gamma = math.log(rh / 100) + (17.625 * t) / (243.04 + t)
+          return c_to_f((243.04 * gamma) / (17.625 - gamma))
+
+      def kt_to_mph(kt, digits=1):
+          return round(kt * 1.15078, digits)
+
+
+      def station_report(temp_f, rh, wind_kt, station="{{station}}"):
+          dp = round(dewpoint_f(temp_f, rh))
+          mph = kt_to_mph(wind_kt)
+          return f"{station}: {temp_f}°F, dew point {dp}°F, wind {wind_kt} kt ({mph} mph)"
+
+
+      print(station_report(41, 65, 12))
+
+  - id: c6
+    type: challenge
+    title: "Bonus: how low are the clouds?"
+    body: |
+      Here's a forecaster's rule of thumb: the height of the cloud base (in feet) is about
+
+      **cloud base ≈ (T − Td) / 4.4 × 1000**
+
+      with T and Td in °F. This estimates the **lifted condensation level (LCL)**, where rising air
+      cools enough to form a cloud.
+
+      🌪️ **Tornado connection:** low cloud bases (an LCL below about 1,000 m, roughly 3,300 ft) are
+      strongly linked to tornadic supercells.
+
+      Write `cloud_base_ft(temp_f, dewpoint_f)`. Then print the cloud base for a stormy spring
+      afternoon: 78°F with a dew point of 70°F.
+    starter: |
+      # define cloud_base_ft(temp_f, dewpoint_f) here
+      # it returns the cloud base in feet (T is temp_f, Td is dewpoint_f)
+
+
+      # print the cloud base for 78°F / 70°F
+
+    tests:
+      - name: cloud_base_ft(70, 66) ≈ 909
+        check: |
+          assert approx(cloud_base_ft(70, 66), 909.1, 0.5), f"cloud_base_ft(70, 66) should be about 909, got {cloud_base_ft(70, 66)}."
+      - name: Printed the 78/70 cloud base
+        check: |
+          assert "1818" in output, "Print cloud_base_ft(78, 70). It should be about 1818 ft."
+    hints:
+      - Use the dew point spread, `temp_f - dewpoint_f`, inside the formula. Watch the parentheses!
+      - '`return (temp_f - dewpoint_f) / 4.4 * 1000`'
+      - Then `print(cloud_base_ft(78, 70))`.
+    solution: |
+      def cloud_base_ft(temp_f, dewpoint_f):
+          return (temp_f - dewpoint_f) / 4.4 * 1000
+
+      print(cloud_base_ft(78, 70))

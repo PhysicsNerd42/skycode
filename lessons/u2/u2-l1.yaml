@@ -1,0 +1,184 @@
+title: Your First Function
+summary: Write a formula once, use it forever. def, parameters, and return.
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: 🧰
+    title: Stop retyping formulas
+    body: |
+      You've typed `(temp_f - 32) * 5 / 9` several times now. Real meteorology code converts
+      millions of temperatures, and nobody retypes the formula each time.
+
+      Instead, you write it once as a **function** and reuse it. **MetPy**, the Python
+      meteorology library used in college courses, is mostly a big collection of functions
+      like the ones you're about to write.
+
+  - id: c2
+    type: concept
+    title: def, parameters, return
+    body: |
+      - `def` starts a function definition, followed by the function's **name**
+      - The names in parentheses are **parameters**, the inputs
+      - The **indented** lines underneath are the function's body (use 4 spaces or **Tab**)
+      - `return` sends the answer back to whoever called the function
+
+      Defining a function doesn't run it. **Calling** it, like `f_to_c(41)`, does.
+    code: |
+      def f_to_c(temp_f):
+          temp_c = (temp_f - 32) * 5 / 9
+          return temp_c
+
+      print(f_to_c(41))
+      print(f_to_c(95))
+      print(f_to_c(32))
+
+  - id: c3
+    type: predict
+    title: Using a return value
+    body: What does this print?
+    code: |
+      def double(x):
+          return x * 2
+
+      print(double(7) + 1)
+    choices:
+      - "14"
+      - "15"
+      - "16"
+      - "An error"
+    answer: 1
+    explain: '`double(7)` returns 14, and the returned value can be used like any number: 14 + 1 = 15.'
+
+  - id: c4
+    type: predict
+    title: print is not return
+    body: |
+      This function **prints** instead of **returning**. What does the whole program print?
+    code: |
+      def knots_to_mph(kt):
+          print(kt * 1.15)
+
+      speed = knots_to_mph(10)
+      print(speed)
+    choices:
+      - "11.5"
+      - "11.5, then None"
+      - "None"
+      - "11.5, then 11.5"
+    answer: 1
+    explain: |
+      The function *prints* 11.5, but it doesn't *return* anything. A function without `return`
+      gives back the special value `None`, so `speed` is `None`.
+
+      **print** shows a value to a human. **return** hands it back to your program so it can keep
+      working with it. Functions should usually return.
+
+  - id: c5
+    type: fix
+    title: Indentation matters
+    body: |
+      In Python, indentation is **part of the code**. It's how Python knows which lines belong
+      inside the function. Fix this one.
+    starter: |
+      def c_to_k(temp_c):
+      return temp_c + 273.15
+
+      print(c_to_k(20))
+    tests:
+      - name: c_to_k(0) returns 273.15
+        check: |
+          assert approx(c_to_k(0), 273.15), f"c_to_k(0) should return 273.15, got {c_to_k(0)}."
+      - name: c_to_k(20) returns 293.15
+        check: |
+          assert approx(c_to_k(20), 293.15), f"c_to_k(20) should return 293.15, got {c_to_k(20)}."
+    hints:
+      - Lines inside a function must be indented.
+      - The `return` line needs spaces in front of it.
+      - Tap **Tab** at the start of the `return` line (or type 4 spaces).
+    solution: |
+      def c_to_k(temp_c):
+          return temp_c + 273.15
+
+      print(c_to_k(20))
+
+  - id: c6
+    type: write
+    title: "Celsius to Fahrenheit"
+    body: |
+      Write a function called `c_to_f` that takes a Celsius temperature and **returns** it in
+      Fahrenheit.
+
+      Remember: **F = C × 9/5 + 32**
+
+      Test it by printing a few calls. Freezing (0°C) should give 32 and boiling (100°C) should give 212.
+    starter: |
+      def c_to_f(temp_c):
+          # calculate the Fahrenheit temperature and return it
+          # (in the formula, C is temp_c)
+
+
+      print(c_to_f(0))
+      print(c_to_f(100))
+
+    tests:
+      - name: c_to_f(0) returns 32
+        check: |
+          r = c_to_f(0)
+          assert r is not None, "c_to_f returned None. Did you use return (not print)?"
+          assert approx(r, 32), f"c_to_f(0) should return 32, got {r}."
+      - name: c_to_f(100) returns 212
+        check: |
+          assert approx(c_to_f(100), 212), f"c_to_f(100) should return 212, got {c_to_f(100)}."
+      - name: c_to_f(-40) returns -40
+        check: |
+          assert approx(c_to_f(-40), -40), f"c_to_f(-40) should return -40, got {c_to_f(-40)}."
+    hints:
+      - Replace the comment with a line that calculates and returns the answer. Keep it indented!
+      - You can return a calculation directly, like `return temp_c * ...`.
+      - '`return temp_c * 9 / 5 + 32`'
+    solution: |
+      def c_to_f(temp_c):
+          return temp_c * 9 / 5 + 32
+
+
+      print(c_to_f(0))
+      print(c_to_f(100))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: knots to m/s"
+    body: |
+      Write `kt_to_ms(kt)` that converts knots to meters per second:
+
+      **m/s = knots × 0.514444**
+
+      Then use it to print the m/s value of a **50 kt** thunderstorm gust.
+    starter: |
+      # define kt_to_ms(kt) here: it should return the speed in m/s
+
+
+      # call kt_to_ms for a 50 kt gust and print the result
+
+    tests:
+      - name: kt_to_ms(1) returns 0.514444
+        check: |
+          assert approx(kt_to_ms(1), 0.514444, 0.0001), f"kt_to_ms(1) should be 0.514444, got {kt_to_ms(1)}."
+      - name: Printed the 50 kt gust in m/s
+        check: |
+          assert "25.7" in output, "Print kt_to_ms(50). It should be about 25.7."
+    hints:
+      - Start with `def kt_to_ms(kt):`
+      - The body is a single indented `return` line.
+      - |
+        ```python
+        def kt_to_ms(kt):
+            return kt * 0.514444
+
+        print(kt_to_ms(50))
+        ```
+    solution: |
+      def kt_to_ms(kt):
+          return kt * 0.514444
+
+      print(kt_to_ms(50))

@@ -1,0 +1,210 @@
+title: split() and Other String Tools
+summary: Chop a METAR into groups and search through them with string methods.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🔪
+    title: Positions aren't reliable
+    body: |
+      Slicing by position worked for the station and time, because those are always in the same
+      place. But the rest of a METAR shifts around. Some reports have a gust and some don't. Some have
+      one cloud layer, others have four.
+
+      There's a better way: split the report at the **spaces** into separate **groups**, then look at
+      each group.
+
+  - id: c2
+    type: concept
+    title: split()
+    body: |
+      `text.split()` breaks a string at the spaces and gives you a **list** of the pieces. Now you
+      can use everything you know about lists.
+    code: |
+      metar = "{{station}} 181754Z 31015G25KT 10SM FEW050 05/M01 A2992"
+      groups = metar.split()
+      print(groups)
+      print(len(groups), "groups")
+      print("Wind group:", groups[2])
+
+  - id: c3
+    type: concept
+    title: String methods
+    body: |
+      Strings come with built-in tools called **methods**. You use them with a dot.
+
+      | Method | Does |
+      |---|---|
+      | `.upper()` / `.lower()` | change the case |
+      | `.startswith("FEW")` | True if it starts with that text |
+      | `.endswith("KT")` | True if it ends with that text |
+      | `.replace("M", "-")` | swap one piece of text for another |
+      | `.strip()` | remove spaces (and newlines) from both ends |
+      | `"RMK" in text` / `"RMK" not in text` | True if the text does / doesn't appear anywhere |
+      | `", ".join(a_list)` | glue a list of strings together with `", "` between them |
+    code: |
+      group = "31015G25KT"
+      print(group.endswith("KT"))
+      print("G" in group)
+      print("few050".upper())
+      print("05/M01".replace("M", "-"))
+      print("  {{station}}  ".strip())
+      print(" / ".join(["FEW050", "BKN120"]))
+
+  - id: c4
+    type: predict
+    title: Chained
+    body: What does this print?
+    code: |
+      sky = "bkn035"
+      print(sky.upper().startswith("BKN"))
+    choices:
+      - "True"
+      - "False"
+      - "BKN035"
+      - "An error"
+    answer: 0
+    explain: |
+      Methods run left to right. `.upper()` makes `"BKN035"` first, and then `.startswith("BKN")`
+      checks that. **BKN** means *broken*: clouds cover 5/8 to 7/8 of the sky.
+
+  - id: c5
+    type: predict
+    title: Methods don't change the original
+    body: What does this print?
+    code: |
+      station = "kjfk"
+      station.upper()
+      print(station)
+    choices:
+      - "KJFK"
+      - "kjfk"
+      - "None"
+      - "An error"
+    answer: 1
+    explain: |
+      Strings can **never** be changed. `.upper()` makes a *new* string, and this code throws it away.
+      To keep it, store it: `station = station.upper()`.
+
+  - id: c6
+    type: write
+    title: Find the wind group
+    body: |
+      Write `wind_group(metar)` that **returns the group that ends with `"KT"`**. Don't assume it's
+      at a certain position. Loop through the groups and check each one.
+
+      If there's no such group, return `"none"`.
+    starter: |
+      def wind_group(metar):
+          # 1. split the report into groups
+          # 2. loop over the groups and return the one that ends with "KT"
+          # 3. if the loop finishes, nothing matched, so return "none"
+
+
+      print(wind_group("{{station}} 181754Z 31015G25KT 10SM FEW050 05/M01 A2992"))
+
+    tests:
+      - name: Finds the {{station}} wind group
+        check: |
+          r = wind_group("{{station}} 181754Z 31015G25KT 10SM FEW050 05/M01 A2992")
+          assert r == "31015G25KT", f"Got {r!r}"
+      - name: Works when the wind is in a different spot
+        check: |
+          r = wind_group("{{far_station}} 181752Z AUTO 17022KT 10SM SCT028 29/20 A2971")
+          assert r == "17022KT", f"With AUTO in the report, the wind group moves. Got {r!r}"
+      - name: Returns "none" when there's no wind group
+        check: |
+          r = wind_group("{{station}} 181754Z 10SM")
+          assert r == "none", f"Got {r!r}"
+    hints:
+      - '`for group in metar.split():`'
+      - 'Inside the loop: `if group.endswith("KT"): return group`. After the loop, `return "none"`.'
+      - |
+        ```python
+            for group in metar.split():
+                if group.endswith("KT"):
+                    return group
+            return "none"
+        ```
+    solution: |
+      def wind_group(metar):
+          for group in metar.split():
+              if group.endswith("KT"):
+                  return group
+          return "none"
+
+
+      print(wind_group("{{station}} 181754Z 31015G25KT 10SM FEW050 05/M01 A2992"))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: cloud layers"
+    body: |
+      Cloud groups start with a cover code and end with the height in **hundreds of feet**:
+
+      | Code | Meaning |
+      |---|---|
+      | FEW | few (1/8–2/8) |
+      | SCT | scattered (3/8–4/8) |
+      | BKN | broken (5/8–7/8) |
+      | OVC | overcast (8/8) |
+
+      Write `cloud_layers(metar)` that returns a **list** of the cloud groups, in order.
+      Then write `ceiling_ft(metar)` that returns the height in feet of the lowest **BKN or OVC** layer
+      (that's the official "ceiling"), or `None` if there isn't one.
+    starter: |
+      def cloud_layers(metar):
+          # loop over the groups and keep the ones whose first 3 letters are
+          # FEW, SCT, BKN, or OVC. Return the list.
+
+
+      def ceiling_ft(metar):
+          # loop over cloud_layers(metar): the first BKN or OVC layer is the ceiling
+          # its height in feet = the 3 digits after the code, times 100
+          # no BKN or OVC at all? return None
+
+
+      print(cloud_layers("{{far_station}} 181752Z 17022G34KT 10SM SCT028 BKN250 29/20 A2971"))
+      print(ceiling_ft("{{far_station}} 181752Z 17022G34KT 10SM SCT028 BKN250 29/20 A2971"))
+
+    tests:
+      - name: cloud_layers finds every layer
+        check: |
+          r = cloud_layers("{{far_station}} 181752Z 17022G34KT 10SM SCT028 BKN250 29/20 A2971")
+          assert r == ["SCT028", "BKN250"], f"Got {r}"
+          assert cloud_layers("{{station}} 181754Z 00000KT 10SM CLR 05/M01 A2992") == [], "No layers → empty list."
+      - name: ceiling_ft finds the lowest BKN/OVC
+        check: |
+          assert ceiling_ft("{{far_station}} 181752Z 17022G34KT 10SM SCT028 BKN250 29/20 A2971") == 25000, "BKN250 is 25,000 ft."
+          assert ceiling_ft("{{station}} 181754Z 31015KT 3SM FEW008 OVC015 05/M01 A2992") == 1500, "OVC015 is 1,500 ft."
+          assert ceiling_ft("{{station}} 181754Z 31015KT 10SM FEW050 05/M01 A2992") is None, "FEW doesn't count as a ceiling."
+    hints:
+      - A group is a cloud layer if it starts with FEW, SCT, BKN, or OVC. `group[0:3]` gives the code.
+      - The height is `int(group[3:6]) * 100`. Return the first BKN or OVC you find (they're listed lowest first).
+      - |
+        ```python
+        def ceiling_ft(metar):
+            for group in cloud_layers(metar):
+                if group.startswith("BKN") or group.startswith("OVC"):
+                    return int(group[3:6]) * 100
+            return None
+        ```
+    solution: |
+      def cloud_layers(metar):
+          layers = []
+          for group in metar.split():
+              code = group[0:3]
+              if code == "FEW" or code == "SCT" or code == "BKN" or code == "OVC":
+                  layers.append(group)
+          return layers
+
+
+      def ceiling_ft(metar):
+          for group in cloud_layers(metar):
+              if group.startswith("BKN") or group.startswith("OVC"):
+                  return int(group[3:6]) * 100
+          return None
+
+
+      print(cloud_layers("{{far_station}} 181752Z 17022G34KT 10SM SCT028 BKN250 29/20 A2971"))
+      print(ceiling_ft("{{far_station}} 181752Z 17022G34KT 10SM SCT028 BKN250 29/20 A2971"))

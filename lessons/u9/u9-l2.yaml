@@ -1,0 +1,189 @@
+title: "Filtering: Finding the Big Ones"
+summary: Pick out just the rows you care about, like strong tornadoes or a single outbreak day.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🔎
+    title: Needles in the haystack
+    body: |
+      Most Oklahoma tornadoes are short-lived EF0s and EF1s. The ones forecasters study most are
+      the rare **strong** ones (rated 3 and up), and the days when many happen at once, called
+      **outbreaks**.
+
+      With pandas you don't loop through 4,372 rows looking for them. You **filter**.
+
+  - id: c2
+    type: concept
+    title: True/False for every row
+    body: |
+      A comparison on a column checks **every row at once** and gives a Series of True/False.
+      Put that inside `df[ ]` and you get only the rows where it's True.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+
+      is_strong = df["magnitude"] >= 3
+      print(is_strong.head())
+
+      strong = df[is_strong]
+      print(len(strong), "strong tornadoes")
+      print(strong[["date", "magnitude", "fatalities", "length_mi"]].head())
+
+  - id: c3
+    type: concept
+    title: "Combining conditions: & and |"
+    body: |
+      pandas uses `&` for **and**, `|` for **or**, and `~` for **not**. Each condition **must be in
+      parentheses**.
+
+      `df[["date", "magnitude"]]` (double brackets) picks a few columns to show.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+
+      recent_strong = df[(df["magnitude"] >= 2) & (df["year"] >= 2010)]
+      print(len(recent_strong), "EF2+ tornadoes since 2010")
+      print(recent_strong[["date", "magnitude", "length_mi"]])
+
+  - id: c4
+    type: fix
+    title: "'and' doesn't work here"
+    body: |
+      This crashes with *"The truth value of a Series is ambiguous"*. Python's `and` wants one
+      True or False, but each side is a whole column of them. Use pandas' version.
+    starter: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+      deadly_recent = df[df["fatalities"] > 0 and df["year"] >= 1990]
+      print(len(deadly_recent))
+    tests:
+      - name: Prints 41
+        check: |
+          import re
+          assert "41" in re.findall(r"\d+", output), f"There are 41 deadly tornadoes since 1990. Your output: {output.strip()!r}"
+    hints:
+      - Replace `and` with `&`.
+      - Each side needs its own parentheses, because `&` binds tighter than `>`.
+      - '`df[(df["fatalities"] > 0) & (df["year"] >= 1990)]`'
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+      deadly_recent = df[(df["fatalities"] > 0) & (df["year"] >= 1990)]
+      print(len(deadly_recent))
+
+  - id: c5
+    type: concept
+    title: Sorting
+    body: |
+      `df.sort_values("column", ascending=False)` sorts biggest-first. `.iloc[0]` gets the first
+      **row**, and you can read its values like a dictionary: `row["date"]`.
+    code: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+      longest = df.sort_values("length_mi", ascending=False)
+      print(longest[["date", "magnitude", "length_mi"]].head(3))
+
+      top = longest.iloc[0]
+      print("Longest track:", top["length_mi"], "miles on", top["date"])
+
+  - id: c6
+    type: write
+    title: Strong and deadly
+    body: |
+      Using `ok_tornadoes.csv`, make:
+
+      - `strong`: a DataFrame of tornadoes rated **3 or higher**
+      - `deadliest_date`: the **date** of the single tornado with the most fatalities
+      - `recent_count`: how many tornadoes happened in **2000 or later**
+
+      Print all three (for `strong`, print how many rows it has).
+    starter: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+
+      # strong: only the rows where magnitude is 3 or more
+
+      # deadliest_date: sort by fatalities (most first) and take the date from the first row
+
+      # recent_count: how many rows have a year of 2000 or later
+
+      # print all three (for strong, print how many rows it has)
+
+    tests:
+      - name: strong has the 265 rated-3+ tornadoes
+        check: |
+          assert len(strong) == 265, f"strong should have 265 rows, got {len(strong)}"
+          assert strong["magnitude"].min() >= 3, "Every row in strong should be rated 3 or higher."
+      - name: deadliest_date
+        check: |
+          assert deadliest_date == "1955-05-25", f"deadliest_date should be '1955-05-25', got {deadliest_date!r}"
+      - name: recent_count
+        check: |
+          assert recent_count == 1674, f"recent_count should be 1674, got {recent_count}"
+    hints:
+      - '`strong = df[df["magnitude"] >= 3]`'
+      - '`df.sort_values("fatalities", ascending=False).iloc[0]["date"]`'
+      - |
+        ```python
+        strong = df[df["magnitude"] >= 3]
+        deadliest_date = df.sort_values("fatalities", ascending=False).iloc[0]["date"]
+        recent_count = len(df[df["year"] >= 2000])
+        print(len(strong), deadliest_date, recent_count)
+        ```
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+
+      strong = df[df["magnitude"] >= 3]
+      deadliest_date = df.sort_values("fatalities", ascending=False).iloc[0]["date"]
+      recent_count = len(df[df["year"] >= 2000])
+      print(len(strong), deadliest_date, recent_count)
+
+  - id: c7
+    type: challenge
+    title: "Bonus: May 3, 1999"
+    body: |
+      On **May 3, 1999**, a historic outbreak struck central Oklahoma. It included the F5 tornado that hit
+      Bridge Creek and Moore, one of the most intense ever measured by radar.
+
+      Filter to that date and print:
+
+      - how many Oklahoma tornadoes (in this file) touched down that day
+      - their combined path length in miles
+      - their total fatalities
+    starter: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+
+      # 1. keep only the rows where the date is 1999-05-03
+      # 2. print how many rows that is, the total path length, and the total fatalities
+
+    tests:
+      - name: Count, total length, and deaths
+        check: |
+          import re
+          nums = re.findall(r"\d+(?:\.\d+)?", output)
+          assert "58" in nums, "Print how many tornadoes touched down that day (58)."
+          assert "305.1" in nums, "Print their combined path length (305.1 miles)."
+          assert "40" in nums, "Print their total fatalities (40)."
+    hints:
+      - '`day = df[df["date"] == "1999-05-03"]`'
+      - '`len(day)`, `day["length_mi"].sum()`, `day["fatalities"].sum()`'
+      - Round the length with `round(..., 1)` so it prints as 305.1.
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+      day = df[df["date"] == "1999-05-03"]
+      print(len(day), "tornadoes")
+      print(round(day["length_mi"].sum(), 1), "miles of damage paths")
+      print(day["fatalities"].sum(), "deaths")

@@ -1,0 +1,319 @@
+title: Pressure & Zulu Time
+summary: Millibars, falling barometers, and clock math with // and %.
+minutes: 10
+cards:
+  - id: c1
+    type: hook
+    emoji: 🧭
+    title: Falling pressure means a storm is coming
+    body: |
+      Low pressure systems bring storms, so **rapidly falling pressure** is a warning sign.
+
+      Airport reports give pressure as an **altimeter setting** in inches of mercury
+      (29.92 inHg is standard). Weather maps use **millibars (mb)**, also called hectopascals
+      (hPa). Standard pressure is 1013.25 mb.
+
+      Weather reports also use **Zulu time (UTC)**, the same clock worldwide, on a 24-hour clock
+      (`17` means 5 PM). {{tz_name}} Standard Time is **{{utc_offset}} hours behind** Zulu: when it's
+      17:00 Zulu, it's {{clock:17}} in {{city}}.
+
+      (Most places move to Daylight Time in summer, which is one hour closer to Zulu. We'll stick
+      with Standard Time in these lessons.)
+
+  - id: c2
+    type: concept
+    title: inHg → hPa
+    body: '1 inHg = **33.8639** hPa. Multiply to convert.'
+    code: |
+      altimeter_inhg = 29.92
+      pressure_hpa = altimeter_inhg * 33.8639
+      print(round(pressure_hpa, 1), "hPa")
+
+  - id: c3
+    type: concept
+    title: Floor division and remainder
+    body: |
+      Two new operators:
+
+      - `//` **floor division**: how many **whole** times it fits. `17 // 5` is `3`
+      - `%` **modulo** (or "mod"): the **remainder**, what's left over. `17 % 5` is `2`
+
+      Picture sharing 17 cookies among 5 friends. Each friend gets **3** (that's `//`), and
+      **2** are left over (that's `%`). Check: 3 × 5 + 2 = 17.
+
+      Here's the fact that makes `%` useful for time: **`x % 24` always gives an answer from 0
+      to 23**. Those are exactly the hours on a 24-hour clock. For example, 30 hours is 1 whole
+      day with 6 hours left over, so `30 % 24` is `6`.
+    code: |
+      print(17 // 5)   # 3 whole fives in 17
+      print(17 % 5)    # 2 left over
+
+      print(30 // 24)  # 1 whole day in 30 hours
+      print(30 % 24)   # 6 hours left over
+
+  - id: c4
+    type: concept
+    title: Converting Zulu to local time
+    body: |
+      {{tz_name}} time is {{utc_offset}} hours **behind** Zulu, so to convert, **subtract {{utc_offset}}**:
+
+      **local hour = Zulu hour − {{utc_offset}}**
+
+      That works most of the day: 15Z − {{utc_offset}} = {{local:15}}, so 15Z is {{clock:15}}.
+
+      But try it at **02Z**: 2 − {{utc_offset}} = **{{minus_text:2}}**. There's no hour {{minus_text:2}} on a clock! The subtraction
+      went back past midnight.
+
+      The fix is to wrap the subtraction in mod 24:
+
+      **local hour = (Zulu hour − {{utc_offset}}) mod 24**
+
+      - If the answer is already 0 to 23, mod 24 leaves it alone: `{{local:15}} % 24` is still `{{local:15}}`.
+      - If the answer went negative, mod 24 wraps it back onto the clock: `{{minus:2}} % 24` is `{{local:2}}`.
+
+      Run the code and compare the two cases. The next card explains how that wrapping works.
+    code: |
+      hour_z = 15
+      print(hour_z - {{utc_offset}})          # {{local:15}}, a real hour
+      print((hour_z - {{utc_offset}}) % 24)   # still {{local:15}}: % 24 changes nothing
+
+      hour_z = 2
+      print(hour_z - {{utc_offset}})          # {{minus:2}}, not a real hour!
+      print((hour_z - {{utc_offset}}) % 24)   # {{local:2}}, which is {{clock:2}}
+
+  - id: c5
+    type: concept
+    title: Why is −3 % 24 equal to 21?
+    body: |
+      Three ways to see it. Use whichever one clicks for you.
+
+      **1. Count backward on the clock.** −3 means "3 hours **before** midnight." Start at
+      midnight (hour 0) and step back one hour at a time: 23, 22, **21**. Hour 21 is 9 PM.
+
+      **2. Add 24.** Adding a full day (24 hours) lands on the same time of day, so it's safe to
+      add 24 to a negative hour: −3 + 24 = **21**. `% 24` does this for you, and only when it's
+      needed.
+
+      **3. Remainders.** `%` asks "how many whole 24s fit, and what's left over?" The leftover is
+      always 0 to 23, never negative:
+
+      | Number | Whole 24s (`// 24`) | Left over (`% 24`) | Check |
+      |---|---|---|---|
+      | 30 | 1 | 6 | 1 × 24 + 6 = 30 |
+      | 10 | 0 | 10 | 0 × 24 + 10 = 10 |
+      | −3 | −1 | 21 | −1 × 24 + 21 = −3 |
+
+      For −3, the only way to get a leftover between 0 and 23 is to use **−1** whole 24s, which
+      leaves 21.
+
+      Here's the whole conversion for a few times:
+
+      | Zulu | hour − {{utc_offset}} | (hour − {{utc_offset}}) % 24 | {{tz_name}} time |
+      |---|---|---|---|
+      | 17Z | {{local:17}} | {{local:17}} | {{clock:17}} |
+      | 12Z | {{local:12}} | {{local:12}} | {{clock:12}} |
+      | 03Z | {{minus_text:3}} | {{local:3}} | {{clock:3}} the day **before** |
+      | 00Z | {{minus_text:0}} | {{local:0}} | {{clock:0}} the day **before** |
+
+      Notice that when the hour wraps, the **date** goes back a day too. 02Z on the 19th is
+      {{clock:2}} on the 18th.
+    code: |
+      print(-3 % 24)    # 21
+      print(-3 + 24)    # 21, the same answer
+      print(-3 // 24)   # -1: Python used -1 whole 24s
+
+  - id: c6
+    type: predict
+    title: Across midnight
+    body: |
+      A thunderstorm was observed at **01Z**. What hour is that in {{tz_name}} Standard Time?
+    code: |
+      print((1 - {{utc_offset}}) % 24)
+    choices:
+      - "{{minus:1}}"
+      - "{{local:1}}"
+      - "{{behind:1}}"
+      - "An error"
+    answer: 1
+    explain: |
+      Step by step:
+
+      1. Subtract the time difference: 1 − {{utc_offset}} = **{{minus_text:1}}**. Not a real hour, so keep going.
+      2. Wrap it with `% 24`. Count back {{behind:1}} hours from midnight and you land on
+         **{{local:1}}**. (Or add a day: {{minus_text:1}} + 24 = {{local:1}}.)
+
+      Hour {{local:1}} is **{{clock:1}}, the day before**. Plain subtraction would have given {{minus_text:1}},
+      which is why `%` beats plain subtraction for time zones.
+
+  - id: c7
+    type: predict
+    title: Floor division
+    body: What does this print?
+    code: |
+      print(2992 // 100)
+    choices:
+      - "29.92"
+      - "29"
+      - "30"
+      - "92"
+    answer: 1
+    explain: '`//` divides and throws away the decimal part. (`2992 % 100` would give the leftover `92`.)'
+
+  - id: c8
+    type: write
+    title: When was this observed?
+    body: |
+      The latest {{station}} report was taken at **17:54Z**. What time was that on a clock in
+      {{city}}?
+
+      Use the conversion from earlier:
+
+      **hour_local = (hour_z − {{utc_offset}}) mod 24**
+
+      - Subtract {{utc_offset}} because {{tz_name}} time is {{utc_offset}} hours behind Zulu.
+      - Use mod 24 (Python's `%`) so your code still works when the hour goes past midnight.
+        At 17Z it won't change anything, but at 02Z it would turn {{minus_text:2}} into {{local:2}}.
+      - The minutes stay the same. Time zones only shift the hour.
+
+      Steps:
+
+      1. `hour_z` and `minute` are already stored for you
+      2. Calculate `hour_local`
+      3. Print `Observed at {{local:17}}:54 {{tz_abbr}}` using an f-string
+    starter: |
+      hour_z = 17
+      minute = 54
+
+      # Step 2: convert the Zulu hour to local time and store it in hour_local
+      #         (subtract the {{utc_offset}}-hour difference, then mod 24)
+
+      # Step 3: print "Observed at {{local:17}}:54 {{tz_abbr}}" with an f-string
+      #         (put hour_local and minute inside curly braces)
+
+    tests:
+      - name: hour_local is {{local:17}}
+        check: |
+          assert hour_local == {{local:17}}, f"hour_local should be {{local:17}}, but it's {hour_local!r}."
+      - name: Used % for the clock math
+        check: |
+          assert "%" in code, "Use % 24 so your code works even across midnight."
+      - name: Prints {{local:17}}:54 {{tz_abbr}}
+        check: |
+          assert "{{local:17}}:54" in output and "{{tz_abbr}}" in output, "Print: Observed at {{local:17}}:54 {{tz_abbr}}"
+    hints:
+      - |
+        {{tz_name}} time is {{utc_offset}} hours behind, so start with `hour_z - {{utc_offset}}`. For 17Z that gives {{local:17}}.
+        Then put that subtraction in parentheses and add `% 24` after it.
+      - |
+        `hour_local = (hour_z - {{utc_offset}}) % 24`
+
+        The parentheses matter! `%` is done before `-` (just like `*`), so without them Python
+        would work out `{{utc_offset}} % 24` first.
+      - |
+        ```python
+        hour_local = (hour_z - {{utc_offset}}) % 24
+        print(f"Observed at {______}:{______} {{tz_abbr}}")
+        ```
+    solution: |
+      hour_z = 17
+      minute = 54
+      hour_local = (hour_z - {{utc_offset}}) % 24
+      print(f"Observed at {hour_local}:{minute} {{tz_abbr}}")
+
+  - id: c9
+    type: write
+    title: Is a storm strengthening?
+    body: |
+      At 9 AM the pressure was **1008.2 hPa**. At noon it was **1001.6 hPa**.
+
+      Calculate:
+
+      **drop = earlier pressure − later pressure**
+
+      **rate = drop ÷ number of hours**
+
+      (9 AM to noon is 3 hours.) Subtracting in that order makes the drop a positive number.
+
+      A fall of more than about 1 hPa per hour is a sign of a strengthening storm. Print the rate.
+    starter: |
+      p_9am = 1008.2
+      p_noon = 1001.6
+
+      # Calculate drop: how many hPa the pressure fell
+
+      # Calculate rate: the drop per hour
+
+      # Print the rate
+
+    tests:
+      - name: drop is correct
+        check: |
+          assert approx(drop, 6.6, 0.01), f"drop should be 6.6 (a positive number), but it's {drop}."
+      - name: rate is correct
+        check: |
+          assert approx(rate, 2.2, 0.01), f"rate should be 2.2 hPa per hour, but it's {rate}."
+      - name: Printed the rate
+        check: |
+          assert "2.2" in output, "Print the rate (rounding is fine)."
+    hints:
+      - "Which variable is the earlier pressure? Subtract the later one from it: `drop = p_9am - ______`."
+      - The rate is the drop divided by the number of hours, 3.
+      - |
+        ```python
+        drop = p_9am - p_noon
+        rate = drop / 3
+        print(round(rate, 1), "hPa per hour")
+        ```
+    solution: |
+      p_9am = 1008.2
+      p_noon = 1001.6
+      drop = p_9am - p_noon
+      rate = drop / 3
+      print(round(rate, 1), "hPa per hour")
+
+  - id: c10
+    type: challenge
+    title: "Bonus: minutes to clock time"
+    body: |
+      Some datasets store time as **minutes since midnight**. An observation is stamped `1074`.
+
+      Split it into `hours` and `minutes` (there are 60 minutes in an hour), then print it like
+      `17:54`.
+
+      - **hours** = how many **whole** 60s fit into 1074 (floor division)
+      - **minutes** = what's **left over** after taking those hours out (remainder)
+
+      It's the cookie problem again: 1074 cookies shared into bags of 60.
+    starter: |
+      total_minutes = 1074
+
+      # hours: how many whole hours fit into total_minutes?
+
+      # minutes: how many minutes are left over?
+
+      # print them like 17:54 using an f-string
+
+    tests:
+      - name: hours is 17
+        check: |
+          assert hours == 17, f"hours should be 17, but it's {hours!r}."
+      - name: minutes is 54
+        check: |
+          assert minutes == 54, f"minutes should be 54, but it's {minutes!r}."
+      - name: Used // and %
+        check: |
+          assert "//" in code and "%" in code, "Use // for the hours and % for the minutes."
+    hints:
+      - "Whole hours means floor division: `total_minutes // ___`. Leftover minutes means remainder."
+      - "To check your thinking: 17 hours is 17 × 60 = 1020 minutes, and 1074 − 1020 = 54 minutes left over."
+      - |
+        ```python
+        hours = total_minutes // 60
+        minutes = total_minutes % 60
+        print(f"{______}:{______}")
+        ```
+    solution: |
+      total_minutes = 1074
+      hours = total_minutes // 60
+      minutes = total_minutes % 60
+      print(f"{hours}:{minutes}")

@@ -1,0 +1,360 @@
+kind: project
+title: "{{station}} Station Dashboard"
+summary: "Putting it together: pull current conditions, the forecast, and alerts from an API into one text dashboard."
+minutes: 25
+cards:
+  - id: c1
+    type: hook
+    emoji: 🖥️
+    title: "Mission: one screen, everything"
+    body: |
+      Every NWS office and TV weather center has a dashboard: one screen showing the current
+      conditions, the forecast, and active alerts, refreshed automatically.
+
+      Build a text version for {{station}}, using three practice API endpoints:
+
+      - `/current/{{station}}`: what's happening now
+      - `/forecast/{{station}}`: the next 7 days
+      - `/alerts`: active alerts (you only want {{state}}'s)
+
+      You'll use `requests`, dictionaries, lists of dictionaries, loops, f-string formatting, and code
+      from earlier units: compass directions, unit conversions, and more.
+
+  - id: c2
+    type: project
+    title: Build the dashboard
+    body: |
+      Your printed dashboard should look something like this (exact spacing is up to you):
+
+      ```
+      ===== {{station}} STATION DASHBOARD =====
+      {{airport}}
+      Now: 41°F, dew point 30°F
+      Wind: NW at 15 kt, gusting 25 kt
+      Pressure: 1013.2 hPa
+
+      ---- 7-day forecast ----
+      2026-11-18   48 / 33   10%  Partly Sunny
+      2026-11-19   52 / 38   20%  Mostly Cloudy
+      ...
+      Warmest: 2026-11-21 (61°F)
+      Wet days: 2026-11-20, 2026-11-21
+
+      ---- Alerts for {{state}} ----
+      Severe Thunderstorm Watch until 9 PM
+      ```
+
+      Use **▶ Run** to explore what each endpoint returns before you write the code that uses it.
+    starter: |
+      # ============================================
+      #  {{station}} STATION DASHBOARD
+      # ============================================
+      import requests
+
+      BASE = "http://mockapi:8001"
+      STATION = "{{station}}"
+
+
+      # ---- 1. Fetching ----
+      # get_json(path) -> fetches BASE + path and returns the parsed JSON
+      #   e.g. get_json("/current/{{station}}")
+
+
+
+      # ---- 2. Helpers from earlier units ----
+      # ✅ Already done: from Trig & Wind and Variables & Math.
+      def compass_8(degrees):
+          points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+          return points[round(degrees / 45) % 8]
+
+      def inhg_to_hpa(inhg):
+          return inhg * 33.8639
+
+
+
+      # ---- 3. Current conditions ----
+      # wind_text(obs) -> "NW at 15 kt, gusting 25 kt"  (leave off the gust part if there's no gust)
+      #   obs is the "observation" dictionary from /current
+
+
+
+      # ---- 4. Forecast ----
+      # warmest(days)          -> the day DICTIONARY with the highest high_f
+      # wet_days(days, threshold=50) -> list of dates with precip_chance >= threshold
+
+
+
+      # ---- 5. Alerts ----
+      # headlines_for(alerts, state) -> list of headlines whose areaDesc contains state
+
+
+
+      # ---- 6. The dashboard ----
+      # Fetch the three endpoints ONCE each, store the results in variables,
+      # then print the dashboard (see the example above).
+
+    tests:
+      - name: get_json fetches and parses
+        check: |
+          d = get_json("/current/{{station}}")
+          assert isinstance(d, dict) and d.get("station") == "{{station}}", f"get_json('/current/{{station}}') should return the parsed dictionary, got {type(d).__name__}"
+      - name: compass_8 and inhg_to_hpa
+        check: |
+          assert compass_8(310) == "NW" and compass_8(170) == "S" and compass_8(355) == "N", "Check compass_8 (310 → NW, 170 → S, 355 → N)."
+          assert approx(inhg_to_hpa(29.92), 1013.2, 0.1), f"inhg_to_hpa(29.92) should be about 1013.2, got {inhg_to_hpa(29.92)}"
+      - name: wind_text with and without gusts
+        check: |
+          r = wind_text({"wind_direction_deg": 310, "wind_speed_kt": 15, "wind_gust_kt": 25})
+          assert r == "NW at 15 kt, gusting 25 kt", f"Got {r!r}"
+          r = wind_text({"wind_direction_deg": 170, "wind_speed_kt": 8})
+          assert r == "S at 8 kt", f"With no wind_gust_kt key, leave off the gust. Got {r!r}"
+      - name: warmest and wet_days
+        check: |
+          days = get_json("/forecast/{{station}}")["days"]
+          w = warmest(days)
+          assert isinstance(w, dict) and w["date"] == "2026-11-21", f"warmest should return the day dictionary for 2026-11-21, got {w!r}"
+          assert wet_days(days) == ["2026-11-20", "2026-11-21"], f"Got {wet_days(days)}"
+      - name: headlines_for
+        check: |
+          a = get_json("/alerts")
+          assert headlines_for(a, "{{state}}") == ["Severe Thunderstorm Watch until 9 PM"], f"Got {headlines_for(a, '{{state}}')}"
+          assert headlines_for(a, "{{quiet_state}}") == [], "No {{quiet_state}} alerts → empty list."
+      - name: The dashboard shows it all
+        check: |
+          for piece, what in [("{{airport}}", "station name"), ("41", "temperature"), ("30", "dew point"),
+                              ("NW at 15 kt, gusting 25 kt", "wind"), ("1013.2", "pressure in hPa"),
+                              ("Partly Sunny", "forecast summaries"), ("Mostly Sunny", "the last forecast day"),
+                              ("2026-11-21", "warmest day"), ("61", "warmest high"),
+                              ("Severe Thunderstorm Watch until 9 PM", "{{state}} alert headline")]:
+              assert piece in output, f"I couldn't find the {what} ({piece!r}) in your dashboard."
+          assert "Tornado Warning issued" not in output, "Only show alerts for {{state}} (the Tornado Warning is in {{far_state}})."
+          assert output.count("%") >= 7, "Show the precip chance (with %) for each of the 7 forecast days."
+    hints:
+      - |
+        `get_json` is two lines: `requests.get(BASE + path)` and `return r.json()`. In section 6,
+        start with `current = get_json(f"/current/{STATION}")`, then `obs = current["observation"]`.
+        Print `obs` once to see its keys.
+      - |
+        In `wind_text`, use `obs.get("wind_gust_kt")`. It gives `None` when there's no gust. For the
+        forecast table, loop over the days and use f-string widths like `{day['high_f']:>4}`. To print a
+        list of dates on one line, `", ".join(dates)` glues them together.
+      - |
+        ```python
+        def wind_text(obs):
+            text = f"{compass_8(obs['wind_direction_deg'])} at {obs['wind_speed_kt']} kt"
+            gust = obs.get("wind_gust_kt")
+            if gust is not None:
+                text = text + f", gusting {gust} kt"
+            return text
+
+        current = get_json(f"/current/{STATION}")
+        obs = current["observation"]
+        days = get_json(f"/forecast/{STATION}")["days"]
+        alerts = get_json("/alerts")
+
+        print(f"===== {STATION} STATION DASHBOARD =====")
+        print(current["name"])
+        print(f"Now: {obs['temperature_f']}°F, dew point {obs['dewpoint_f']}°F")
+        for day in days:
+            print(f"{day['date']}  {day['high_f']:>3} / {day['low_f']:<3} {day['precip_chance']:>3}%  {day['summary']}")
+        ```
+    solution: |
+      # ============================================
+      #  {{station}} STATION DASHBOARD
+      # ============================================
+      import requests
+
+      BASE = "http://mockapi:8001"
+      STATION = "{{station}}"
+
+
+      # ---- 1. Fetching ----
+      def get_json(path):
+          r = requests.get(BASE + path)
+          return r.json()
+
+
+      # ---- 2. Helpers from earlier units ----
+      def compass_8(degrees):
+          points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+          return points[round(degrees / 45) % 8]
+
+
+      def inhg_to_hpa(inhg):
+          return inhg * 33.8639
+
+
+      # ---- 3. Current conditions ----
+      def wind_text(obs):
+          text = f"{compass_8(obs['wind_direction_deg'])} at {obs['wind_speed_kt']} kt"
+          gust = obs.get("wind_gust_kt")
+          if gust is not None:
+              text = text + f", gusting {gust} kt"
+          return text
+
+
+      # ---- 4. Forecast ----
+      def warmest(days):
+          best = days[0]
+          for day in days:
+              if day["high_f"] > best["high_f"]:
+                  best = day
+          return best
+
+
+      def wet_days(days, threshold=50):
+          dates = []
+          for day in days:
+              if day["precip_chance"] >= threshold:
+                  dates.append(day["date"])
+          return dates
+
+
+      # ---- 5. Alerts ----
+      def headlines_for(alerts, state):
+          result = []
+          for feature in alerts["features"]:
+              props = feature["properties"]
+              if state in props["areaDesc"]:
+                  result.append(props["headline"])
+          return result
+
+
+      # ---- 6. The dashboard ----
+      current = get_json(f"/current/{STATION}")
+      obs = current["observation"]
+      days = get_json(f"/forecast/{STATION}")["days"]
+      alerts = get_json("/alerts")
+
+      print(f"===== {STATION} STATION DASHBOARD =====")
+      print(current["name"])
+      print(f"Now: {obs['temperature_f']}°F, dew point {obs['dewpoint_f']}°F")
+      print(f"Wind: {wind_text(obs)}")
+      print(f"Pressure: {inhg_to_hpa(obs['altimeter_inhg']):.1f} hPa")
+      print()
+      print("---- 7-day forecast ----")
+      for day in days:
+          print(f"{day['date']}  {day['high_f']:>3} / {day['low_f']:<3} {day['precip_chance']:>3}%  {day['summary']}")
+      hot = warmest(days)
+      print(f"Warmest: {hot['date']} ({hot['high_f']}°F)")
+      print(f"Wet days: {', '.join(wet_days(days))}")
+      print()
+      print("---- Alerts for {{state}} ----")
+      mine = headlines_for(alerts, "{{state}}")
+      if len(mine) == 0:
+          print("No alerts")
+      for headline in mine:
+          print(headline)
+
+  - id: c3
+    type: challenge
+    title: "Stretch goal: any station"
+    body: |
+      Turn your dashboard into a function, `dashboard(station, state)`, so that
+      `dashboard("{{far_station}}", "{{far_state}}")` prints the {{far_city}} dashboard with {{far_state}}'s alerts.
+
+      The helpers from your project are already in the code below. Write the function using
+      them, and anywhere the project used `STATION` or `"{{state}}"`, use the `station` and `state`
+      parameters instead.
+    starter: |
+      import requests
+
+      BASE = "http://mockapi:8001"
+
+      # ---- helpers from the project (ready to use) ----
+      def get_json(path):
+          return requests.get(BASE + path).json()
+
+
+      def compass_8(degrees):
+          points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+          return points[round(degrees / 45) % 8]
+
+
+      def wind_text(obs):
+          text = f"{compass_8(obs['wind_direction_deg'])} at {obs['wind_speed_kt']} kt"
+          gust = obs.get("wind_gust_kt")
+          if gust is not None:
+              text = text + f", gusting {gust} kt"
+          return text
+
+
+      def headlines_for(alerts, state):
+          result = []
+          for feature in alerts["features"]:
+              props = feature["properties"]
+              if state in props["areaDesc"]:
+                  result.append(props["headline"])
+          return result
+
+
+      # ---- your function: dashboard(station, state) ----
+      # 1. fetch this station's current conditions and forecast (use station, not "{{station}}")
+      # 2. print the header, station name, temperature, and wind
+      # 3. print each forecast day
+      # 4. print the alert headlines for this state
+
+
+      dashboard("{{far_station}}", "{{far_state}}")
+    tests:
+      - name: The {{far_station}} dashboard
+        check: |
+          assert "{{far_city}}" in output, "The {{far_station}} dashboard should show the station name."
+          assert "84" in output, "Show {{far_station}}'s temperature (84°F)."
+          assert "Tornado Warning issued for {{far_counties}} counties" in output, "Show the {{far_state}} alert headline."
+          assert "Severe Thunderstorm Watch until 9 PM" not in output, "Don't show {{state}}'s alert on the {{far_state}} dashboard."
+      - name: dashboard is a function
+        check: |
+          assert "def dashboard" in code, "Define a function called dashboard."
+    hints:
+      - Everything in section 6 moves inside `def dashboard(station, state):` and gets indented.
+      - Replace `STATION` with `station`, and `"{{state}}"` with `state`.
+      - The URL for current conditions becomes `get_json(f"/current/{station}")`.
+    solution: |
+      import requests
+
+      BASE = "http://mockapi:8001"
+
+
+      def get_json(path):
+          return requests.get(BASE + path).json()
+
+
+      def compass_8(degrees):
+          points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+          return points[round(degrees / 45) % 8]
+
+
+      def wind_text(obs):
+          text = f"{compass_8(obs['wind_direction_deg'])} at {obs['wind_speed_kt']} kt"
+          gust = obs.get("wind_gust_kt")
+          if gust is not None:
+              text = text + f", gusting {gust} kt"
+          return text
+
+
+      def headlines_for(alerts, state):
+          result = []
+          for feature in alerts["features"]:
+              props = feature["properties"]
+              if state in props["areaDesc"]:
+                  result.append(props["headline"])
+          return result
+
+
+      def dashboard(station, state):
+          current = get_json(f"/current/{station}")
+          obs = current["observation"]
+          days = get_json(f"/forecast/{station}")["days"]
+          print(f"===== {station} STATION DASHBOARD =====")
+          print(current["name"])
+          print(f"Now: {obs['temperature_f']}°F, dew point {obs['dewpoint_f']}°F")
+          print(f"Wind: {wind_text(obs)}")
+          for day in days:
+              print(f"{day['date']}  {day['high_f']:>3} / {day['low_f']:<3} {day['precip_chance']:>3}%  {day['summary']}")
+          print(f"---- Alerts for {state} ----")
+          for headline in headlines_for(get_json("/alerts"), state):
+              print(headline)
+
+
+      dashboard("{{far_station}}", "{{far_state}}")

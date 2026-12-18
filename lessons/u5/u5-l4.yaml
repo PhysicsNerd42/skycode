@@ -1,0 +1,198 @@
+title: "Below Zero: Temperatures, Pressure & Formatting"
+summary: Decode "05/M01" and "A2992", and line up your output with f-string formatting.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🥶
+    title: Why "M" instead of "-"?
+    body: |
+      ```
+      05/M01   A2992
+      ```
+
+      The first group is **temperature / dew point in °C**. METARs were designed for old teletype
+      machines, where a `-` could be misread, so negative numbers use **M** for "minus".
+      `M01` means −1°C.
+
+      The second group is the **altimeter setting**: `A2992` means 29.92 inHg, with the decimal point
+      left out.
+
+  - id: c2
+    type: concept
+    title: split with a separator
+    body: |
+      `.split("/")` splits at slashes instead of spaces. Then `.replace("M", "-")` turns the METAR
+      minus into a real minus sign that `int()` understands.
+    code: |
+      group = "05/M01"
+      parts = group.split("/")
+      print(parts)
+
+      temp_c = int(parts[0].replace("M", "-"))
+      dew_c = int(parts[1].replace("M", "-"))
+      print(temp_c, dew_c)
+
+  - id: c3
+    type: predict
+    title: Pressure
+    body: What does this print?
+    code: |
+      group = "A2992"
+      print(int(group[1:]) / 100)
+    choices:
+      - "2992"
+      - "29.92"
+      - "A29.92"
+      - "An error"
+    answer: 1
+    explain: |
+      `group[1:]` skips the `A` and gives `"2992"`. `int()` makes it 2992, and dividing by 100 puts
+      the decimal back: **29.92** inHg.
+
+  - id: c4
+    type: concept
+    title: Formatting numbers in f-strings
+    body: |
+      Add a colon and a **format spec** inside the braces to control how a number looks.
+
+      | Spec | Example | Result |
+      |---|---|---|
+      | `:.1f` | `f"{3.14159:.1f}"` | `3.1` |
+      | `:.2f` | `f"{29.9:.2f}"` | `29.90` (keeps the trailing zero!) |
+      | `:+` | `f"{-1:+}"` | `-1`, and `5` becomes `+5` |
+      | `:>6` | `f"{42:>6}"` | `    42` (right-aligned, 6 wide) |
+      | `:<8` | `f"{'{{station}}':<8}"` | `{{station}}    ` (left-aligned, 8 wide) |
+    code: |
+      altimeter = 29.9
+      print(f"Altimeter: {altimeter:.2f} inHg")
+
+      for station, temp in [("{{station}}", 5), ("{{near_station}}", 2), ("{{far_station}}", 29)]:
+          print(f"{station:<6}{temp:>4}°C")
+
+  - id: c5
+    type: predict
+    title: Two decimals
+    body: What does this print?
+    code: |
+      hpa = 1013.27
+      print(f"{hpa:.1f} hPa")
+    choices:
+      - "1013.27 hPa"
+      - "1013.2 hPa"
+      - "1013.3 hPa"
+      - "1013 hPa"
+    answer: 2
+    explain: |
+      `:.1f` rounds to one decimal place, so 1013.27 becomes **1013.3**. Unlike `round()`, it also
+      always shows exactly that many decimals: `f"{1013:.1f}"` prints `1013.0`.
+
+  - id: c6
+    type: write
+    title: Decode temperature and pressure
+    body: |
+      Write two functions:
+
+      1. `temp_dew(group)` takes a group like `"05/M01"` and returns the **temperature and dew point
+         in °F** as a string formatted like `"41.0°F / 30.2°F"` (one decimal each).
+      2. `altimeter(group)` takes `"A2992"` and returns the pressure as a **number** in inHg (`29.92`).
+    starter: |
+      def temp_dew(group):
+          # 1. split the group at "/" into the temperature and the dew point
+          # 2. change "M" to "-" so Python sees a negative number, then make each one an int
+          # 3. convert both to °F (F = C × 9/5 + 32)
+          # 4. return them formatted with 1 decimal each
+
+
+      def altimeter(group):
+          # drop the "A", turn the digits into a number, and divide by 100
+
+
+      print(temp_dew("05/M01"))
+      print(altimeter("A2992"))
+
+    tests:
+      - name: temp_dew handles M (minus)
+        check: |
+          r = temp_dew("05/M01")
+          assert r == "41.0°F / 30.2°F", f"temp_dew('05/M01') should be '41.0°F / 30.2°F', got {r!r}"
+      - name: temp_dew handles both negative
+        check: |
+          r = temp_dew("M12/M18")
+          assert r == "10.4°F / -0.4°F", f"temp_dew('M12/M18') should be '10.4°F / -0.4°F', got {r!r}"
+      - name: temp_dew handles warm air
+        check: |
+          r = temp_dew("29/20")
+          assert r == "84.2°F / 68.0°F", f"Got {r!r}"
+      - name: altimeter returns a number
+        check: |
+          assert approx(altimeter("A2992"), 29.92, 0.001), f"altimeter('A2992') should be 29.92, got {altimeter('A2992')!r}"
+          assert approx(altimeter("A3015"), 30.15, 0.001), f"altimeter('A3015') should be 30.15, got {altimeter('A3015')!r}"
+    hints:
+      - '`parts = group.split("/")`, then `int(parts[0].replace("M", "-"))` for the temperature.'
+      - 'Convert with `c * 9 / 5 + 32`, then format with `f"{temp_f:.1f}°F / {dew_f:.1f}°F"`.'
+      - |
+        ```python
+        def temp_dew(group):
+            parts = group.split("/")
+            temp_f = int(parts[0].replace("M", "-")) * 9 / 5 + 32
+            dew_f = int(parts[1].replace("M", "-")) * 9 / 5 + 32
+            return f"{temp_f:.1f}°F / {dew_f:.1f}°F"
+
+        def altimeter(group):
+            return int(group[1:]) / 100
+        ```
+    solution: |
+      def temp_dew(group):
+          parts = group.split("/")
+          temp_f = int(parts[0].replace("M", "-")) * 9 / 5 + 32
+          dew_f = int(parts[1].replace("M", "-")) * 9 / 5 + 32
+          return f"{temp_f:.1f}°F / {dew_f:.1f}°F"
+
+
+      def altimeter(group):
+          return int(group[1:]) / 100
+
+
+      print(temp_dew("05/M01"))
+      print(altimeter("A2992"))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: a station table"
+    body: |
+      Print a neat table of these three stations. Each line should have the station **left-aligned in
+      6 characters**, then the temperature °C **right-aligned in 4**, then the altimeter with **2
+      decimals**:
+
+      ```
+      {{station}}     5  29.92
+      {{near_station}}     2  29.88
+      {{far_station}}    29  29.71
+      ```
+    starter: |
+      stations = ["{{station}}", "{{near_station}}", "{{far_station}}"]
+      temps_c = [5, 2, 29]
+      altimeters = [29.92, 29.88, 29.71]
+
+      # loop over the indexes (0, 1, 2) and print one formatted line per station
+      # inside the f-string: <6 is left-align in 6, >4 is right-align in 4, .2f is 2 decimals
+
+    tests:
+      - name: Three aligned lines
+        check: |
+          rows = [ln for ln in output.splitlines() if ln.strip()]
+          assert len(rows) == 3, f"Expected 3 lines, got {len(rows)}"
+          assert rows[0] == "{{station}}     5  29.92", f"First line should be '{{station}}     5  29.92', got {rows[0]!r}"
+          assert rows[2] == "{{far_station}}    29  29.71", f"Last line should be '{{far_station}}    29  29.71', got {rows[2]!r}"
+    hints:
+      - Loop over the indexes with `for i in range(len(stations)):`.
+      - '`f"{stations[i]:<6}{temps_c[i]:>4}"` gives the first two columns. Add two spaces, then the altimeter.'
+      - '`print(f"{stations[i]:<6}{temps_c[i]:>4}  {altimeters[i]:.2f}")`'
+    solution: |
+      stations = ["{{station}}", "{{near_station}}", "{{far_station}}"]
+      temps_c = [5, 2, 29]
+      altimeters = [29.92, 29.88, 29.71]
+
+      for i in range(len(stations)):
+          print(f"{stations[i]:<6}{temps_c[i]:>4}  {altimeters[i]:.2f}")

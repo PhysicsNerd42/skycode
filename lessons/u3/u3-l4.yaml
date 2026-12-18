@@ -1,0 +1,224 @@
+title: "and, or, not: Watch vs. Warning"
+summary: Combine conditions to decide when a warning goes out.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🚨
+    title: Watch or warning?
+    body: |
+      A **watch** means the ingredients for dangerous weather are in place: be prepared.
+      A **warning** means it's happening or about to happen: **take action now**.
+
+      A thunderstorm is officially **severe** when it has:
+
+      - wind gusts of **58 mph or more**, **or**
+      - hail **1 inch or larger**, **or**
+      - a tornado
+
+      That little word **or** is exactly what you'll learn to write in Python.
+
+  - id: c2
+    type: concept
+    title: and, or, not
+    body: |
+      | Expression | True when… |
+      |---|---|
+      | `a and b` | **both** are True |
+      | `a or b` | **at least one** is True |
+      | `not a` | `a` is False |
+    code: |
+      gust_mph = 50
+      hail_in = 1.25
+
+      print(gust_mph >= 58 and hail_in >= 1.0)   # both?
+      print(gust_mph >= 58 or hail_in >= 1.0)    # either?
+      print(not gust_mph >= 58)                  # flip it
+
+  - id: c3
+    type: predict
+    title: Severe?
+    body: What does this print?
+    code: |
+      gust_mph = 62
+      hail_in = 0.5
+      print(gust_mph >= 58 or hail_in >= 1.0)
+    choices:
+      - "True"
+      - "False"
+      - "62"
+      - "An error"
+    answer: 0
+    explain: |
+      `62 >= 58` is True. With `or`, one True is enough, so the whole thing is True. The small hail
+      doesn't matter. This storm is severe because of its wind.
+
+  - id: c4
+    type: predict
+    title: Freezing rain ingredients
+    body: |
+      Freezing rain needs a **warm layer aloft** (above 32°F) that melts snow into rain, **and** a
+      **freezing surface** (32°F or below) that refreezes it on contact. What prints?
+    code: |
+      surface_f = 30
+      aloft_f = 29
+      print(surface_f <= 32 and aloft_f > 32)
+    choices:
+      - "True"
+      - "False"
+    answer: 1
+    explain: |
+      The surface is freezing (True), but there's no warm layer aloft (29 > 32 is False).
+      `and` needs **both**, so it's False. Without a warm layer the snow never melts. It just
+      stays snow.
+
+  - id: c5
+    type: fix
+    title: Umbrella for sunshine?
+    body: |
+      This function says you need an umbrella on a **sunny** day. The `or` looks right when you read it
+      out loud, but Python doesn't see it that way.
+
+      Each side of `or` has to be a complete comparison.
+    starter: |
+      def needs_umbrella(sky):
+          if sky == "rain" or "showers":
+              return True
+          return False
+
+      print(needs_umbrella("sunny"))
+    tests:
+      - name: Sunny → False
+        check: |
+          assert needs_umbrella("sunny") is False, "needs_umbrella('sunny') should be False."
+      - name: Rain and showers → True
+        check: |
+          assert needs_umbrella("rain") is True, "needs_umbrella('rain') should be True."
+          assert needs_umbrella("showers") is True, "needs_umbrella('showers') should be True."
+    hints:
+      - '`"showers"` on its own is just a non-empty piece of text, and Python treats that as True.'
+      - Compare `sky` to each value separately.
+      - '`if sky == "rain" or sky == "showers":`'
+    solution: |
+      def needs_umbrella(sky):
+          if sky == "rain" or sky == "showers":
+              return True
+          return False
+
+      print(needs_umbrella("sunny"))
+
+  - id: c6
+    type: write
+    title: Issue the warning
+    body: |
+      Write `warning_type(tornado, gust_mph, hail_in)`. `tornado` is True or False (was a tornado
+      seen or detected on radar?). Return:
+
+      - `"Tornado Warning"` if there's a tornado
+      - `"Severe Thunderstorm Warning"` if the gust is 58 mph or more **or** the hail is 1 inch or more
+      - `"No warning"` otherwise
+
+      A tornado takes priority, even if the wind and hail are also severe.
+    starter: |
+      def warning_type(tornado, gust_mph, hail_in):
+          # 1. a tornado comes first: if tornado is True, return "Tornado Warning"
+          # 2. otherwise, if the gust OR the hail is severe, return "Severe Thunderstorm Warning"
+          # 3. otherwise, return "No warning"
+
+
+      print(warning_type(False, 65, 0.75))
+
+    tests:
+      - name: Tornado → Tornado Warning
+        check: |
+          r = warning_type(True, 40, 0.0)
+          assert r == "Tornado Warning", f"warning_type(True, 40, 0.0) returned {r!r}"
+          r = warning_type(True, 80, 2.0)
+          assert r == "Tornado Warning", "A tornado takes priority over wind and hail."
+      - name: Wind or hail → Severe Thunderstorm Warning
+        check: |
+          for args in [(False, 65, 0.5), (False, 30, 1.75), (False, 58, 1.0)]:
+              r = warning_type(*args)
+              assert r == "Severe Thunderstorm Warning", f"warning_type{args} returned {r!r}"
+      - name: Neither → No warning
+        check: |
+          r = warning_type(False, 45, 0.5)
+          assert r == "No warning", f"warning_type(False, 45, 0.5) returned {r!r}"
+    hints:
+      - Check `if tornado:` first. A True/False variable can be the whole condition.
+      - The middle check is `elif gust_mph >= 58 or hail_in >= 1.0:`
+      - |
+        ```python
+            if tornado:
+                return "Tornado Warning"
+            elif gust_mph >= 58 or hail_in >= 1.0:
+                return "Severe Thunderstorm Warning"
+            else:
+                return "No warning"
+        ```
+    solution: |
+      def warning_type(tornado, gust_mph, hail_in):
+          if tornado:
+              return "Tornado Warning"
+          elif gust_mph >= 58 or hail_in >= 1.0:
+              return "Severe Thunderstorm Warning"
+          else:
+              return "No warning"
+
+
+      print(warning_type(False, 65, 0.75))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: snow, freezing rain, or rain?"
+    body: |
+      Write `precip_type(surface_f, aloft_f)` that returns:
+
+      - `"snow"` if both temperatures are 32°F or below
+      - `"freezing rain"` if the surface is 32 or below **and** aloft is above 32
+      - `"rain"` if the surface is above 32
+
+      (Real winter forecasting also has **sleet**, which happens when the cold layer near the ground is
+      deep enough to refreeze raindrops into ice pellets before they land.)
+    starter: |
+      def precip_type(surface_f, aloft_f):
+          # Tip: which answer can you give from surface_f alone? Check that first.
+          # Then sort out the other two using aloft_f.
+
+
+      print(precip_type(30, 36))
+
+    tests:
+      - name: Snow
+        check: |
+          assert precip_type(28, 25) == "snow", f"precip_type(28, 25) returned {precip_type(28, 25)!r}"
+      - name: Freezing rain
+        check: |
+          assert precip_type(30, 36) == "freezing rain", f"precip_type(30, 36) returned {precip_type(30, 36)!r}"
+      - name: Rain
+        check: |
+          assert precip_type(40, 45) == "rain", f"precip_type(40, 45) returned {precip_type(40, 45)!r}"
+          assert precip_type(35, 20) == "rain", f"precip_type(35, 20) returned {precip_type(35, 20)!r}"
+    hints:
+      - If the surface is above 32, it's rain no matter what's happening aloft. Check that first.
+      - Then `elif aloft_f > 32:` means freezing rain, and `else` means snow.
+      - |
+        ```python
+            if surface_f > 32:
+                return "rain"
+            elif aloft_f > 32:
+                return "freezing rain"
+            else:
+                return "snow"
+        ```
+    solution: |
+      def precip_type(surface_f, aloft_f):
+          if surface_f > 32:
+              return "rain"
+          elif aloft_f > 32:
+              return "freezing rain"
+          else:
+              return "snow"
+
+
+      print(precip_type(30, 36))

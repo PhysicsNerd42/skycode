@@ -1,0 +1,225 @@
+title: "while Loops: Up with the Balloon"
+summary: Repeat until a condition changes, like a weather balloon climbing to the freezing level.
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: 🎈
+    title: Twice a day, everywhere on Earth
+    body: |
+      At 00Z and 12Z, forecasters at hundreds of sites release **weather balloons** carrying a
+      radiosonde. The National Weather Service runs dozens of those sites across the
+      United States.
+
+      The balloon keeps climbing and reporting until it pops, around 100,000 ft. You don't know
+      ahead of time how many readings you'll get. You just keep going **while** it's still rising.
+
+  - id: c2
+    type: concept
+    title: The while loop
+    body: |
+      A `for` loop runs once per item. A `while` loop runs **as long as a condition is True**, and it
+      checks the condition again before every pass.
+
+      Air usually cools about **3.5°F for every 1,000 ft** you climb. Here's a balloon climbing in
+      1,000 ft steps until it's below freezing:
+    code: |
+      altitude_ft = 0
+      temp_f = 45
+
+      while temp_f > 32:
+          altitude_ft = altitude_ft + 1000
+          temp_f = temp_f - 3.5
+          print(altitude_ft, "ft:", temp_f, "°F")
+
+      print("Below freezing at", altitude_ft, "ft")
+
+  - id: c3
+    type: predict
+    title: Runs forever?
+    body: What happens when this runs?
+    code: |
+      count = 0
+      while count < 3:
+          print("Launching balloon", count)
+    choices:
+      - "Prints 3 lines, then stops"
+      - "Prints nothing"
+      - "Prints forever (until SkyCode stops it)"
+      - "An error"
+    answer: 2
+    explain: |
+      `count` never changes, so `count < 3` stays True forever. This is an **infinite loop**.
+      SkyCode stops any program after 10 seconds, so you can't break anything, but remember:
+      something inside a `while` loop has to change the condition.
+
+  - id: c4
+    type: concept
+    title: break
+    body: |
+      `break` jumps out of a loop immediately. It's useful when you're searching for something and
+      can stop once you find it. It works in `for` loops too.
+    code: |
+      pressure = [1012.4, 1011.5, 1009.2, 1004.5, 1004.3, 1006.8]
+      i = 0
+      while i < len(pressure):
+          if pressure[i] < 1005:
+              print("Dropped below 1005 hPa at hour", i)
+              break
+          i = i + 1
+
+  - id: c5
+    type: fix
+    title: Stuck on the launch pad
+    body: |
+      This should count down from 5 to 1 and then print `Launch!`, but it never ends. Fix it.
+    starter: |
+      seconds = 5
+      while seconds > 0:
+          print(seconds)
+      print("Launch!")
+    tests:
+      - name: Counts down 5, 4, 3, 2, 1
+        check: |
+          assert lines[:5] == ["5", "4", "3", "2", "1"], f"Expected 5 4 3 2 1, got {lines[:5]}"
+      - name: Then prints Launch!
+        check: |
+          assert lines[-1] == "Launch!", "The last line should be Launch!"
+      - name: Uses a while loop
+        check: |
+          assert "while " in code, "Keep the while loop."
+    hints:
+      - What needs to change each time through the loop so it eventually stops?
+      - Subtract 1 from `seconds` inside the loop.
+      - |
+        ```python
+        while seconds > 0:
+            print(seconds)
+            seconds = seconds - 1
+        ```
+    solution: |
+      seconds = 5
+      while seconds > 0:
+          print(seconds)
+          seconds = seconds - 1
+      print("Launch!")
+
+  - id: c6
+    type: write
+    title: Find the freezing level
+    body: |
+      The **freezing level** is the altitude where the air first cools to 32°F. It decides
+      whether a storm drops rain or snow, and how big hail can grow.
+
+      Write `freezing_level(surface_f)`. Use a `while` loop that climbs in **100 ft** steps, cooling
+      **0.35°F** per step, until the temperature is **32°F or below**. Return the altitude in feet.
+
+      If it's already freezing at the surface, return 0.
+    starter: |
+      def freezing_level(surface_f):
+          # 1. start at altitude 0, with the temperature equal to surface_f
+          # 2. while it's warmer than 32°F: climb 100 ft and cool by 0.35°F
+          # 3. when the loop stops, return the altitude
+
+
+      print(freezing_level(50))
+
+    tests:
+      - name: freezing_level(50) is 5200 ft
+        check: |
+          r = freezing_level(50)
+          assert r is not None, "freezing_level returned None. Return the altitude after the loop."
+          assert r == 5200, f"freezing_level(50) should be 5200, got {r}"
+      - name: Other surface temperatures
+        check: |
+          assert freezing_level(40) == 2300, f"freezing_level(40) should be 2300, got {freezing_level(40)}"
+          assert freezing_level(70) == 10900, f"freezing_level(70) should be 10900, got {freezing_level(70)}"
+      - name: Already freezing → 0
+        check: |
+          assert freezing_level(30) == 0, f"freezing_level(30) should be 0, got {freezing_level(30)}"
+      - name: Uses a while loop
+        check: |
+          assert "while " in code, "Use a while loop for this one."
+    hints:
+      - Make two variables, `altitude = 0` and `temp = surface_f`, then loop `while temp > 32:`.
+      - Inside the loop, add 100 to `altitude` and subtract 0.35 from `temp`. After the loop, `return altitude`.
+      - |
+        ```python
+            altitude = 0
+            temp = surface_f
+            while temp > 32:
+                altitude = altitude + 100
+                temp = temp - 0.35
+            return altitude
+        ```
+    solution: |
+      def freezing_level(surface_f):
+          altitude = 0
+          temp = surface_f
+          while temp > 32:
+              altitude = altitude + 100
+              temp = temp - 0.35
+          return altitude
+
+
+      print(freezing_level(50))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: when did it cross?"
+    body: |
+      Write `first_below(values, threshold)` that returns the **index** of the first value below
+      `threshold`, or **-1** if none are. Use a `while` loop (or a `for` loop with `break`).
+
+      Then print the first hour the pressure dropped below 1005 hPa.
+    starter: |
+      pressure = [1012.4, 1012.1, 1011.5, 1010.6, 1009.2, 1007.0,
+                  1005.4, 1004.5, 1004.3, 1005.1, 1006.8, 1008.1]
+
+      # define first_below(values, threshold) here
+      #   start at index 0 and step through the list one index at a time
+      #   as soon as a value is below threshold, return its index
+      #   if the loop finishes without finding one, return -1
+
+
+      # print the first hour the pressure dropped below 1005
+
+    tests:
+      - name: Finds the first index
+        check: |
+          assert first_below(pressure, 1005) == 7, f"first_below(pressure, 1005) should be 7, got {first_below(pressure, 1005)}"
+          assert first_below([5, 3, 1], 4) == 1, "first_below([5, 3, 1], 4) should be 1."
+      - name: Returns -1 when nothing is below
+        check: |
+          assert first_below([10, 20], 5) == -1, "When nothing is below the threshold, return -1."
+      - name: Printed 7
+        check: |
+          assert "7" in output, "Print first_below(pressure, 1005)."
+    hints:
+      - |
+        Start at `i = 0`. Loop while `i < len(values)`.
+      - |
+        Inside the loop, `if values[i] < threshold:` then `return i`. After the if, `i = i + 1`. After the loop, `return -1`.
+      - |
+        ```python
+        def first_below(values, threshold):
+            i = 0
+            while i < len(values):
+                if values[i] < threshold:
+                    return i
+                i = i + 1
+            return -1
+        ```
+    solution: |
+      pressure = [1012.4, 1012.1, 1011.5, 1010.6, 1009.2, 1007.0,
+                  1005.4, 1004.5, 1004.3, 1005.1, 1006.8, 1008.1]
+
+      def first_below(values, threshold):
+          i = 0
+          while i < len(values):
+              if values[i] < threshold:
+                  return i
+              i = i + 1
+          return -1
+
+      print(first_below(pressure, 1005))

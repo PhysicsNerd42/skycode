@@ -1,0 +1,201 @@
+title: "Wind Chill: Two Inputs"
+summary: Exponents, multiple parameters, and the real NWS wind chill formula.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🥶
+    title: Why 20°F can feel like 6°F
+    body: |
+      On a January morning at {{station}}, it's **20°F** with a **15 mph** wind. The wind strips heat
+      from your skin, so it feels like **6°F**.
+
+      The National Weather Service calculates this with a formula introduced in 2001:
+
+      **WC = 35.74 + 0.6215·T − 35.75·V^0.16 + 0.4275·T·V^0.16**
+
+      where T is temperature in °F and V is wind speed in mph. You'll code the real thing in
+      this lesson.
+
+  - id: c2
+    type: concept
+    title: Exponents with **
+    body: |
+      In Python, powers use `**`. Fractional powers work just like in math class:
+      `16 ** 0.5` is the square root of 16.
+
+      That `V^0.16` in the formula becomes `wind_mph ** 0.16` in Python.
+    code: |
+      print(2 ** 3)
+      print(16 ** 0.5)
+      print(15 ** 0.16)
+
+  - id: c3
+    type: fix
+    title: The ^ trap
+    body: |
+      Engineers estimate the wind pressure on a wall (in pounds per square foot) with
+      **P = 0.00256 × V²**.
+
+      This code uses `^` for the exponent, just like you would on paper. Check it to see what Python thinks of that, then fix it.
+    starter: |
+      def wind_pressure(wind_mph):
+          return 0.00256 * wind_mph ^ 2
+
+      print(wind_pressure(100))
+    tests:
+      - name: wind_pressure(100) returns 25.6
+        check: |
+          assert approx(wind_pressure(100), 25.6, 0.01), f"wind_pressure(100) should be 25.6, got {wind_pressure(100)}."
+      - name: wind_pressure(200) returns 102.4
+        check: |
+          assert approx(wind_pressure(200), 102.4, 0.01), "Wind pressure grows with the square of the speed: 200 mph should give 102.4."
+    hints:
+      - In Python, `^` does NOT mean "to the power of."
+      - Python's power operator is two asterisks.
+      - Change `^` to `**`.
+    solution: |
+      def wind_pressure(wind_mph):
+          return 0.00256 * wind_mph ** 2
+
+      print(wind_pressure(100))
+
+  - id: c4
+    type: concept
+    title: More than one parameter
+    body: |
+      Functions can take several inputs. Separate the parameters with commas, and pass the values
+      **in the same order**.
+
+      The **dew point depression** (temperature minus dew point) tells forecasters how close the
+      air is to saturation. A small spread means fog and low clouds are likely.
+    code: |
+      def dew_spread(temp_f, dewpoint_f):
+          return temp_f - dewpoint_f
+
+      print(dew_spread(70, 65))
+
+      # You can also name the arguments, so the order doesn't matter:
+      print(dew_spread(dewpoint_f=65, temp_f=70))
+
+  - id: c5
+    type: predict
+    title: Order matters
+    body: What does this print?
+    code: |
+      def dew_spread(temp_f, dewpoint_f):
+          return temp_f - dewpoint_f
+
+      print(dew_spread(65, 70))
+    choices:
+      - "5"
+      - "-5"
+      - "135"
+      - "An error"
+    answer: 1
+    explain: |
+      Values go to parameters **in order**: `temp_f` gets 65 and `dewpoint_f` gets 70, so 65 − 70 = −5.
+      Python can't know you meant it the other way around. (In real air the dew point can never be
+      higher than the temperature, so a negative spread means a bug!)
+
+  - id: c6
+    type: write
+    title: The NWS wind chill formula
+    body: |
+      Write `wind_chill(temp_f, wind_mph)` that returns the wind chill:
+
+      **WC = 35.74 + 0.6215·T − 35.75·V^0.16 + 0.4275·T·V^0.16**
+
+      T is the temperature (`temp_f`), V is the wind speed (`wind_mph`), and `·` means multiply.
+
+      Tip: calculate `V^0.16` once, store it in a variable, then use it twice.
+
+      Check: `wind_chill(20, 15)` should be about **6.2**.
+    starter: |
+      def wind_chill(temp_f, wind_mph):
+          v16 = wind_mph ** 0.16   # this is V^0.16
+          # return the formula: 4 terms joined by + and -
+          # (T is temp_f, V^0.16 is v16, and · is *)
+
+
+      print(wind_chill(20, 15))
+
+    tests:
+      - name: wind_chill(20, 15) ≈ 6.2
+        check: |
+          r = wind_chill(20, 15)
+          assert r is not None, "wind_chill returned None. Don't forget return!"
+          assert approx(r, 6.22, 0.05), f"wind_chill(20, 15) should be about 6.2, got {r}."
+      - name: wind_chill(0, 30) ≈ -25.9
+        check: |
+          r = wind_chill(0, 30)
+          assert approx(r, -25.86, 0.1), f"wind_chill(0, 30) should be about -25.9, got {r}."
+      - name: wind_chill(-10, 5) ≈ -22
+        check: |
+          r = wind_chill(-10, 5)
+          assert approx(r, -22.3, 0.1), f"wind_chill(-10, 5) should be about -22.3, got {r}."
+    hints:
+      - "Translate the formula piece by piece: `·` becomes `*`, and V^0.16 is your `v16` variable."
+      - 'The four terms are: `35.74`, `0.6215 * temp_f`, `35.75 * v16`, and `0.4275 * temp_f * v16`. Watch the + and − signs.'
+      - |
+        ```python
+        return 35.74 + 0.6215 * temp_f - 35.75 * v16 + ______ * temp_f * v16
+        ```
+    solution: |
+      def wind_chill(temp_f, wind_mph):
+          v16 = wind_mph ** 0.16
+          return 35.74 + 0.6215 * temp_f - 35.75 * v16 + 0.4275 * temp_f * v16
+
+
+      print(wind_chill(20, 15))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: how much colder?"
+    body: |
+      Functions can call other functions. Below, `wind_chill` is already written for you.
+
+      Write `feels_colder_by(temp_f, wind_mph)` that returns **how many degrees colder** it feels
+      than the actual temperature. It must **call `wind_chill`** inside it.
+
+      Example: at 20°F and 15 mph, it feels about **13.8** degrees colder.
+    starter: |
+      def wind_chill(temp_f, wind_mph):
+          v16 = wind_mph ** 0.16
+          return 35.74 + 0.6215 * temp_f - 35.75 * v16 + 0.4275 * temp_f * v16
+
+
+      def feels_colder_by(temp_f, wind_mph):
+          # 1. get the wind chill by calling wind_chill with the same two inputs
+          # 2. return how many degrees lower it is than temp_f
+
+
+      print(feels_colder_by(20, 15))
+
+    tests:
+      - name: feels_colder_by(20, 15) ≈ 13.8
+        check: |
+          r = feels_colder_by(20, 15)
+          assert approx(r, 13.78, 0.05), f"Should be about 13.8, got {r}."
+      - name: Calls wind_chill
+        check: |
+          import ast
+          tree = ast.parse(code)
+          fn = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "feels_colder_by"][0]
+          inner = {c.func.id for c in ast.walk(fn) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
+          assert "wind_chill" in inner, "Call wind_chill(...) inside feels_colder_by."
+    hints:
+      - The difference is the actual temperature minus the wind chill.
+      - You can call `wind_chill(temp_f, wind_mph)` inside your function and use its result.
+      - '`return temp_f - wind_chill(temp_f, wind_mph)`'
+    solution: |
+      def wind_chill(temp_f, wind_mph):
+          v16 = wind_mph ** 0.16
+          return 35.74 + 0.6215 * temp_f - 35.75 * v16 + 0.4275 * temp_f * v16
+
+
+      def feels_colder_by(temp_f, wind_mph):
+          return temp_f - wind_chill(temp_f, wind_mph)
+
+
+      print(feels_colder_by(20, 15))

@@ -1,0 +1,229 @@
+title: Calling a Weather API
+summary: Ask a web service for data with requests, starting with SkyCode's practice API and then the real thing.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🛰️
+    title: Data on demand
+    body: |
+      So far the data has been typed into your code. Real forecasting software **asks the internet**
+      for the latest data, every few minutes, automatically.
+
+      A service that answers those requests is called an **API** (Application Programming Interface).
+      You send a URL, and it sends back JSON.
+
+      SkyCode has a practice weather API built in at `http://mockapi:8001`. Its data never changes, so
+      the checks always work. At the end, you'll call a **real** one.
+
+  - id: c2
+    type: concept
+    title: requests.get
+    body: |
+      The `requests` library fetches a URL. `.status_code` tells you if it worked (**200** means OK),
+      and `.json()` parses the JSON for you, so there's no need for `json.loads`.
+    code: |
+      import requests
+
+      r = requests.get("http://mockapi:8001/current/{{station}}")
+      print("Status:", r.status_code)
+
+      data = r.json()
+      print(data["name"])
+      obs = data["observation"]
+      print(obs["temperature_f"], "°F, wind", obs["wind_speed_kt"], "kt")
+
+  - id: c3
+    type: concept
+    title: What's on the menu?
+    body: |
+      The practice API has these endpoints. Swap `{{station}}` for `{{near_station}}` ({{near_city}}) or `{{far_station}}`
+      ({{far_city}}).
+
+      | URL | Returns |
+      |---|---|
+      | `/stations` | station list with locations |
+      | `/current/{{station}}` | the current observation |
+      | `/forecast/{{station}}` | a 7-day forecast |
+      | `/metar/{{station}}` | the raw METAR (plain text, so use `r.text`) |
+      | `/alerts` | active alerts, shaped like api.weather.gov |
+
+      Printing the whole response is a good way to explore the shape of the data:
+    code: |
+      import requests
+
+      r = requests.get("http://mockapi:8001/forecast/{{station}}")
+      forecast = r.json()
+      print(forecast.keys())
+      print(forecast["days"][0])
+
+      print(requests.get("http://mockapi:8001/metar/{{station}}").text)
+
+  - id: c4
+    type: predict
+    title: Status codes
+    body: |
+      The practice API doesn't know a station called `KXYZ`. What does this print?
+    code: |
+      import requests
+      r = requests.get("http://mockapi:8001/current/KXYZ")
+      print(r.status_code)
+    choices:
+      - "200"
+      - "404"
+      - "500"
+      - "It crashes"
+    answer: 1
+    explain: |
+      **404** means "not found", the same error you see for a broken web link. Good code checks
+      `r.status_code == 200` before trusting the data.
+
+  - id: c5
+    type: write
+    title: Forecast from the API
+    body: |
+      Write `get_forecast(station)` that fetches `/forecast/<station>` from the practice API and
+      returns the **list of days**.
+
+      Then use it to make `avg_high`, the average high temperature for {{station}}'s 7 days, and print it
+      rounded to 1 decimal.
+    starter: |
+      import requests
+
+      BASE = "http://mockapi:8001"
+
+
+      def get_forecast(station):
+          # 1. build the URL with an f-string: BASE, then /forecast/, then the station
+          # 2. fetch it and turn the response into Python data
+          # 3. return the "days" list
+
+
+      # get {{station}}'s days, add up the high_f values, and divide by the number of days to make avg_high
+      # print avg_high rounded to 1 decimal
+
+    tests:
+      - name: get_forecast returns the list of days
+        check: |
+          days = get_forecast("{{station}}")
+          assert isinstance(days, list) and len(days) == 7, f"get_forecast('{{station}}') should return a list of 7 days, got {type(days).__name__}"
+          assert days[0]["high_f"] == 48, "The first {{station}} day should have a high of 48."
+      - name: Works for other stations
+        check: |
+          assert get_forecast("{{far_station}}")[0]["high_f"] == 86, "get_forecast('{{far_station}}') should work too (first high is 86)."
+      - name: avg_high for {{station}}
+        check: |
+          assert approx(avg_high, 51.29, 0.01), f"avg_high should be about 51.29, got {avg_high}"
+          assert "51.3" in output, "Print avg_high rounded to 1 decimal."
+    hints:
+      - '`r = requests.get(f"{BASE}/forecast/{station}")` then `return r.json()["days"]`'
+      - Loop over the days and add up `day["high_f"]`, then divide by the number of days.
+      - |
+        ```python
+        days = get_forecast("{{station}}")
+        total = 0
+        for day in days:
+            total = total + day["high_f"]
+        avg_high = total / len(days)
+        print(round(avg_high, 1))
+        ```
+    solution: |
+      import requests
+
+      BASE = "http://mockapi:8001"
+
+
+      def get_forecast(station):
+          r = requests.get(f"{BASE}/forecast/{station}")
+          return r.json()["days"]
+
+
+      days = get_forecast("{{station}}")
+      total = 0
+      for day in days:
+          total = total + day["high_f"]
+      avg_high = total / len(days)
+      print(round(avg_high, 1))
+
+  - id: c6
+    type: concept
+    title: "🌎 The real thing: live {{station}} weather"
+    body: |
+      **Open-Meteo** is a free weather API that anyone can use, no account needed. This asks it for
+      the conditions at {{station}}'s latitude and longitude **right now**. Run it a few times today
+      and watch the numbers change!
+
+      The `params` dictionary becomes the `?latitude=...&longitude=...` part of the URL. The whole
+      menu is at open-meteo.com, so browse the docs there and try adding things like
+      `relative_humidity_2m` or `pressure_msl`.
+    code: |
+      import requests
+
+      params = {
+          "latitude": {{lat}},
+          "longitude": {{lon}},
+          "current": "temperature_2m,wind_speed_10m,wind_direction_10m",
+          "temperature_unit": "fahrenheit",
+          "wind_speed_unit": "kn",
+          "timezone": "{{tz}}",
+      }
+      r = requests.get("https://api.open-meteo.com/v1/forecast", params=params, timeout=10)
+      now = r.json()["current"]
+
+      print("Live at {{station}},", now["time"])
+      print(now["temperature_2m"], "°F")
+      print("Wind from", now["wind_direction_10m"], "° at", now["wind_speed_10m"], "kt")
+
+  - id: c7
+    type: challenge
+    title: "Bonus: warmest station"
+    body: |
+      Fetch `/stations` to get the list of station IDs, then fetch `/current/<id>` for **each** one.
+      Print the ID of the warmest station and its temperature.
+
+      (That's a loop of API calls, which is exactly how real dashboards work.)
+    starter: |
+      import requests
+
+      BASE = "http://mockapi:8001"
+
+      # 1. fetch the station list and get the stations (each one has an "id")
+      # 2. loop over the stations and fetch the current conditions for each one
+      # 3. keep track of the warmest station and its temperature
+      # 4. print the winner's ID and temperature
+
+    tests:
+      - name: Found {{far_station}} at 84°F
+        check: |
+          assert "{{far_station}}" in output and "84" in output, "The warmest station is {{far_station}} at 84°F. Print both."
+      - name: Used the API
+        check: |
+          assert "/stations" in code and "/current/" in code, "Get the station list from /stations and loop over /current/<id>."
+    hints:
+      - '`stations = requests.get(f"{BASE}/stations").json()["stations"]` gives a list of dicts with an `"id"` key.'
+      - Inside the loop, `temp = requests.get(f"{BASE}/current/{s['id']}").json()["observation"]["temperature_f"]`. Track the warmest.
+      - |
+        ```python
+        best_id = None
+        best_temp = -999
+        for s in stations:
+            obs = requests.get(f"{BASE}/current/{s['id']}").json()["observation"]
+            if obs["temperature_f"] > best_temp:
+                best_temp = obs["temperature_f"]
+                best_id = s["id"]
+        print(best_id, best_temp)
+        ```
+    solution: |
+      import requests
+
+      BASE = "http://mockapi:8001"
+
+      stations = requests.get(f"{BASE}/stations").json()["stations"]
+      best_id = None
+      best_temp = -999
+      for s in stations:
+          obs = requests.get(f"{BASE}/current/{s['id']}").json()["observation"]
+          if obs["temperature_f"] > best_temp:
+              best_temp = obs["temperature_f"]
+              best_id = s["id"]
+      print(best_id, best_temp)

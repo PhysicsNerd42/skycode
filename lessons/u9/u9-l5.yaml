@@ -1,0 +1,227 @@
+title: "Saving Your Work: Files"
+summary: Write reports, CSVs, and chart images to files, the way real programs leave results behind.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 💾
+    title: Results that last
+    body: |
+      Everything you've printed so far disappears when the program ends. Real forecasting programs
+      **save** their results: a text bulletin, a CSV for other programs, a PNG chart for the website.
+
+      There's one difference to know: in SkyCode, files you write live only while your code runs.
+      On your own computer they're saved for real, in the same folder as your program. That's how
+      your capstone will work.
+
+  - id: c2
+    type: concept
+    title: Writing a text file
+    body: |
+      `open(filename, "w")` opens a file for **writing** (it replaces anything already there). Using
+      it in a `with` block closes the file automatically when the block ends.
+
+      `.write()` doesn't add a new line for you, so put `\n` at the end of each line.
+    code: |
+      with open("bulletin.txt", "w") as f:
+          f.write("{{station}} BULLETIN\n")
+          f.write("Temperature: 41°F\n")
+          f.write("Wind: NW 15 kt\n")
+
+      # read it back to prove it's there
+      with open("bulletin.txt") as f:
+          print(f.read())
+
+  - id: c3
+    type: predict
+    title: Forgot the newline
+    body: What's in the file?
+    code: |
+      with open("t.txt", "w") as f:
+          f.write("Temp: 41")
+          f.write("Dew point: 30")
+      with open("t.txt") as f:
+          print(f.read())
+    choices:
+      - "Two lines: Temp: 41, then Dew point: 30"
+      - "One line: Temp: 41Dew point: 30"
+      - "Only Dew point: 30"
+      - "An error"
+    answer: 1
+    explain: |
+      Unlike `print`, `write` adds nothing extra, not even a newline. Both pieces end up glued
+      together on one line.
+
+  - id: c4
+    type: concept
+    title: Modes, and the folder you're in
+    body: |
+      | Mode | Means |
+      |---|---|
+      | `"r"` (the default) | read |
+      | `"w"` | write, **replacing** the file |
+      | `"a"` | append: add to the end, keeping what's there (great for logs) |
+
+      A plain filename like `"bulletin.txt"` means "in the **current folder**". On your computer,
+      that's the folder you run the program from. That's why the data files sit right next to your
+      code: `pd.read_csv("ok_tornadoes.csv")` finds them there.
+
+  - id: c5
+    type: concept
+    title: Saving a DataFrame and a chart
+    body: |
+      - `df.to_csv("file.csv", index=False)` saves a DataFrame (leave out the row numbers with `index=False`)
+      - `plt.savefig("chart.png", dpi=150)` saves the current figure as an image. Call it **before**
+        `plt.show()`.
+    code: |
+      import os
+      import pandas as pd
+      import matplotlib.pyplot as plt
+
+      df = pd.read_csv("ok_tornadoes.csv")
+      strong = df[df["magnitude"] >= 3]
+      strong.to_csv("ok_strong_tornadoes.csv", index=False)
+
+      plt.bar(strong["year"], strong["length_mi"])
+      plt.title("Strong Oklahoma tornadoes: path length")
+      plt.savefig("strong.png", dpi=150)
+      plt.show()
+
+      print(os.listdir("."))   # the files in the current folder
+
+  - id: c6
+    type: write
+    title: Write a report file
+    body: |
+      Write `save_report(filename, lines)` that writes each string in the list `lines` to the file,
+      **one per line**, and returns how many lines it wrote.
+
+      Then use it to save a 3-line Oklahoma tornado report to `ok_report.txt`: the total count, the total
+      deaths, and the most common month (use `groupby` from the last lesson). Finally, read the file
+      back and print it.
+    starter: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+
+
+      def save_report(filename, lines):
+          # 1. open the file for writing ("w")
+          # 2. write each line, followed by a newline
+          # 3. return how many lines were written
+
+
+      # build the 3 report lines (total count, total deaths, most common month),
+      # save them to ok_report.txt, then read the file back and print it
+
+    tests:
+      - name: save_report writes one line per string
+        check: |
+          n = save_report("check_test.txt", ["alpha", "beta"])
+          with open("check_test.txt") as f:
+              text = f.read()
+          assert text.splitlines() == ["alpha", "beta"], f"The file should contain alpha and beta on separate lines, got {text!r}"
+          assert n == 2, f"save_report should return 2, got {n}"
+      - name: ok_report.txt has the facts
+        check: |
+          import os
+          assert os.path.exists("ok_report.txt"), "Save your report to ok_report.txt."
+          with open("ok_report.txt") as f:
+              text = f.read()
+          assert len(text.strip().splitlines()) == 3, "ok_report.txt should have 3 lines."
+          assert "4372" in text and "449" in text and "5" in text, "Include the count (4372), deaths (449), and busiest month (5)."
+      - name: Printed it back
+        check: |
+          assert "4372" in output, "Read ok_report.txt back and print it."
+    hints:
+      - Inside `save_report`, use `with open(filename, "w") as f:` and loop over the lines.
+      - '`f.write(line + "\n")`, then `return len(lines)` after the loop.'
+      - |
+        ```python
+        def save_report(filename, lines):
+            with open(filename, "w") as f:
+                for line in lines:
+                    f.write(line + "\n")
+            return len(lines)
+
+        month = df.groupby("month").size().idxmax()
+        save_report("ok_report.txt", [
+            f"Tornadoes: {len(df)}",
+            f"Deaths: {df['fatalities'].sum()}",
+            f"Busiest month: {month}",
+        ])
+        with open("ok_report.txt") as f:
+            print(f.read())
+        ```
+    solution: |
+      import pandas as pd
+
+      df = pd.read_csv("ok_tornadoes.csv")
+
+
+      def save_report(filename, lines):
+          with open(filename, "w") as f:
+              for line in lines:
+                  f.write(line + "\n")
+          return len(lines)
+
+
+      month = df.groupby("month").size().idxmax()
+      save_report("ok_report.txt", [
+          f"Tornadoes: {len(df)}",
+          f"Deaths: {df['fatalities'].sum()}",
+          f"Busiest month: {month}",
+      ])
+      with open("ok_report.txt") as f:
+          print(f.read())
+
+  - id: c7
+    type: challenge
+    title: "Bonus: a run log"
+    body: |
+      Programs that run every hour often keep a **log** by appending one line per run. Write
+      `log_run(filename, message)` that **appends** the message as a new line.
+
+      Call it three times with `"run 1"`, `"run 2"`, `"run 3"`, then print how many lines the log has.
+    starter: |
+      # define log_run(filename, message) here
+      #   open the file in append mode ("a") and write the message plus a newline
+
+
+      # call it 3 times, then read the log back and print how many lines it has
+
+    tests:
+      - name: Appends without erasing
+        check: |
+          log_run("check_log.txt", "a")
+          log_run("check_log.txt", "b")
+          with open("check_log.txt") as f:
+              assert f.read().splitlines()[-2:] == ["a", "b"], "log_run should add lines to the end without erasing."
+      - name: Printed 3
+        check: |
+          import re
+          assert "3" in re.findall(r"\d+", output.replace("run 1", "").replace("run 2", "").replace("run 3", "")), "Print the number of lines in the log (3)."
+    hints:
+      - 'Use mode `"a"`: `with open(filename, "a") as f:`'
+      - To count lines, read the file and use `len(text.splitlines())`.
+      - |
+        ```python
+        def log_run(filename, message):
+            with open(filename, "a") as f:
+                f.write(message + "\n")
+
+        for i in range(1, 4):
+            log_run("runs.log", f"run {i}")
+        with open("runs.log") as f:
+            print(len(f.read().splitlines()))
+        ```
+    solution: |
+      def log_run(filename, message):
+          with open(filename, "a") as f:
+              f.write(message + "\n")
+
+
+      for i in range(1, 4):
+          log_run("runs.log", f"run {i}")
+      with open("runs.log") as f:
+          print(len(f.read().splitlines()))

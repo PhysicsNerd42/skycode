@@ -1,0 +1,123 @@
+title: "What's Next?"
+summary: The tools real meteorologists use, where to learn more, and ideas for your next project.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🚀
+    title: You can code. Now what?
+    body: |
+      Look back at where you started: `print("Hello, atmosphere")`. Now you've written a program that
+      downloads live forecasts, does vector math on wind shear, rates severe-weather ingredients,
+      reads National Weather Service alerts, analyzes 75 years of tornado records, and draws
+      meteograms and hodographs.
+
+      That's not a beginner anymore. Here's where real meteorologists go next. (And one more unit is
+      waiting after this one: **Forecast Lab**, where you'll make and score your own daily forecast.)
+
+  - id: c2
+    type: concept
+    title: MetPy, the meteorologist's toolbox
+    body: |
+      **MetPy** (from Unidata) is a library made **by meteorologists, for meteorologists**: dew point,
+      heat index, CAPE, wind components, skew-T diagrams, and hundreds more. It even tracks
+      **units** so you can't accidentally mix °F and °C.
+
+      You wrote a lot of these by hand in this course. Now compare. Run it!
+    code: |
+      import metpy.calc as mpcalc
+      from metpy.units import units
+
+      u, v = mpcalc.wind_components(15 * units.knots, 310 * units.degrees)
+      print("MetPy u, v:", u, v)
+
+      td = mpcalc.dewpoint_from_relative_humidity(86 * units.degF, 50 * units.percent)
+      print("Dew point:", td.to("degF"))
+
+      hi = mpcalc.heat_index(90 * units.degF, 60 * units.percent)
+      print("Heat index:", hi.to("degF"))
+
+  - id: c3
+    type: predict
+    title: Same answer?
+    body: |
+      The formulas in Trig & Wind turn the {{station}} wind (310° at 15 kt) into **u = 11.49, v = −9.64**. What does
+      MetPy's `wind_components` give?
+    choices:
+      - "Something completely different. MetPy uses another formula."
+      - "u ≈ 11.49 kt, v ≈ −9.64 kt: the same as yours"
+      - "u = 15, v = 310"
+      - "An error"
+    answer: 1
+    explain: |
+      Same answer, because it's the same math: `u = −s·sin θ`, `v = −s·cos θ`. Libraries aren't
+      magic. They're code like yours, written carefully and tested by thousands of people. Because
+      you built it yourself, you know what MetPy is doing **and** you can check it.
+
+  - id: c4
+    type: concept
+    title: Tools to learn next
+    body: |
+      | Tool | What it's for |
+      |---|---|
+      | **Jupyter notebooks** | code, charts, and notes mixed together, the way researchers explore data (`pip install jupyterlab`) |
+      | **MetPy** + **Siphon** | real soundings (skew-T diagrams!), radar, and model data from Unidata's servers |
+      | **xarray** | gridded data: whole forecast maps from models like the GFS and HRRR |
+      | **Cartopy** | real maps with coastlines and state borders for your hurricane tracks |
+      | **Git & GitHub** | save every version of your code, and share it as a portfolio |
+
+      The MetPy website (unidata.github.io/MetPy) has a gallery of examples you can copy, run, and
+      change, just like SkyCode concept cards.
+
+  - id: c5
+    type: concept
+    title: Meteorology beyond code
+    body: |
+      - 🎓 Many universities have **meteorology programs**, and several run summer **weather camps** for
+        high school students.
+      - 🌩️ **SKYWARN**: the NWS trains volunteer storm spotters. Your local NWS office offers free classes,
+        usually in the spring.
+      - 🏛️ The **American Meteorological Society** (AMS) has student memberships, scholarships, and a
+        huge library of real research.
+      - 📊 **SPC** (spc.noaa.gov) posts the daily convective outlooks, mesoscale discussions, and
+        soundings. Read them, and you'll recognize CAPE and shear from your own code!
+
+  - id: c6
+    type: concept
+    title: Project ideas
+    body: |
+      Build these on your own computer, using everything you know:
+
+      1. **Storm Desk 2.0**: add a skew-T diagram of the morning sounding with MetPy
+      2. **Tornado alley map**: plot every U.S. tornado's start point from `tornadoes.csv`, colored by
+         rating
+      3. **Hurricane season tracker**: download the current season from the NHC and map every storm
+      4. **Snow forecasting**: after Forecast Lab, adapt it to forecast the chance of an inch of snow,
+         using the ensemble's `snowfall` members
+      5. **Your own weather station logger**: if you ever get a station that exports data, analyze it
+         with pandas
+
+      Want the course datasets on your computer? Your browser can download them directly from
+      SkyCode: `/api/data/ok_tornadoes.csv`, `/api/data/tornadoes.csv`, and `/api/data/hurricanes.csv`.
+      Put them in the same folder as your program.
+
+  - id: c7
+    type: predict
+    title: Pick the tool
+    body: |
+      You want to explore the whole U.S. tornado database, trying ideas one at a time and keeping
+      your charts and notes together as you go, the way researchers do. Which tool fits best?
+    choices:
+      - "A Jupyter notebook"
+      - "A requirements.txt file"
+      - "The terminal's cd command"
+      - "A virtual environment"
+    answer: 0
+    explain: |
+      Jupyter notebooks mix code, results, charts, and notes in one document, which makes them perfect
+      for exploring. (You'd still use a venv and requirements.txt to install what the notebook needs!)
+
+      Whichever project you start next, you have the skills. Break it into small pieces, build one
+      function at a time, and **run it often**. That's exactly how you built the Storm Desk.
+
+      Thanks for flying with SkyCode. Now go forecast something. ⛈️📈

@@ -1,0 +1,264 @@
+title: Decoding the Wind
+summary: Turn "31015G25KT" into direction, speed, and gust, even when there's no gust.
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌬️
+    title: Nine characters, three facts
+    body: |
+      ```
+      31015G25KT
+      ```
+
+      This is a METAR wind group. Pilots read it in an instant:
+
+      - `310`: wind **from** 310° (northwest)
+      - `15`: blowing at **15 knots**
+      - `G25`: **gusting** to 25 knots
+      - `KT`: the units are knots
+
+      When there's no gust, the `G25` part is simply missing: `31015KT`.
+
+  - id: c2
+    type: concept
+    title: Slicing the pieces
+    body: |
+      Direction and speed are always in the same place, so slicing works for them. Convert them
+      with `int()` so you can do math.
+    code: |
+      group = "31015G25KT"
+      direction = int(group[0:3])
+      speed = int(group[3:5])
+      print("From", direction, "degrees at", speed, "kt")
+
+  - id: c3
+    type: concept
+    title: Finding a position
+    body: |
+      The gust is trickier, because it's not always there. `.find("G")` gives the index where `"G"`
+      first appears, or **-1** if it's not in the string at all.
+    code: |
+      print("31015G25KT".find("G"))
+      print("31015KT".find("G"))
+
+      group = "31015G25KT"
+      g = group.find("G")
+      if g != -1:
+          print("Gust:", int(group[g + 1:g + 3]), "kt")
+
+  - id: c4
+    type: concept
+    title: "None: the value that means \"nothing\""
+    body: |
+      Sometimes the honest answer is "there isn't one", like the gust on a day with no gusts.
+      Python has a special value for that: **`None`**. A function can `return None`, and you check for
+      it with `is None` (or `is not None`), not `==`.
+    code: |
+      def find_gust(group):
+          g = group.find("G")
+          if g == -1:
+              return None
+          return int(group[g + 1:g + 3])
+
+      gust = find_gust("27008KT")
+      print(gust)
+      if gust is None:
+          print("No gusts today")
+
+      gust = find_gust("31015G25KT")
+      if gust is not None:
+          print("Gusting to", gust, "kt")
+
+  - id: c5
+    type: predict
+    title: Calm wind
+    body: |
+      When the air is perfectly still, the METAR wind group is `00000KT`. What does this print?
+    code: |
+      group = "00000KT"
+      print(int(group[0:3]), int(group[3:5]))
+    choices:
+      - "000 00"
+      - "0 0"
+      - "An error"
+      - "00000"
+    answer: 1
+    explain: |
+      `int("000")` is just the number `0`. Leading zeros disappear when text becomes a number.
+
+  - id: c6
+    type: fix
+    title: No gust, no crash
+    body: |
+      This works for `31015G25KT`, but it crashes on `27008KT`, which has no gust. Make
+      `wind_gust` return `None` when there's no `"G"` in the group.
+    starter: |
+      def wind_gust(group):
+          g = group.find("G")
+          return int(group[g + 1:g + 3])
+
+      print(wind_gust("31015G25KT"))
+      print(wind_gust("27008KT"))
+    tests:
+      - name: Gust found
+        check: |
+          assert wind_gust("31015G25KT") == 25, f"wind_gust('31015G25KT') should be 25, got {wind_gust('31015G25KT')!r}"
+      - name: No gust → None
+        check: |
+          assert wind_gust("27008KT") is None, f"wind_gust('27008KT') should be None, got {wind_gust('27008KT')!r}"
+    hints:
+      - What does `.find("G")` return when there's no G?
+      - Check `if g == -1:` and return `None` before trying to slice.
+      - |
+        ```python
+            g = group.find("G")
+            if g == -1:
+                return None
+            return int(group[g + 1:g + 3])
+        ```
+    solution: |
+      def wind_gust(group):
+          g = group.find("G")
+          if g == -1:
+              return None
+          return int(group[g + 1:g + 3])
+
+      print(wind_gust("31015G25KT"))
+      print(wind_gust("27008KT"))
+
+  - id: c7
+    type: write
+    title: Describe the wind
+    body: |
+      Write `describe_wind(group)` that returns:
+
+      - `"Calm"` for `00000KT`
+      - `"From 310° at 15 kt, gusting 25 kt"` when there's a gust
+      - `"From 270° at 8 kt"` when there isn't
+
+      The fixed `wind_gust` from the last card is already in the code below. Call it to get the gust.
+    starter: |
+      # the fixed wind_gust from the last card (ready to use)
+      def wind_gust(group):
+          g = group.find("G")
+          if g == -1:
+              return None
+          return int(group[g + 1:g + 3])
+
+
+      def describe_wind(group):
+          # 1. calm wind ("00000KT") gets its own answer
+          # 2. direction = the first 3 digits, speed = the next 2 (both as numbers)
+          # 3. gust = wind_gust(group)
+          # 4. return the short sentence or the long one, depending on the gust
+
+
+      print(describe_wind("31015G25KT"))
+      print(describe_wind("27008KT"))
+      print(describe_wind("00000KT"))
+
+    tests:
+      - name: With a gust
+        check: |
+          r = describe_wind("31015G25KT")
+          assert r == "From 310° at 15 kt, gusting 25 kt", f"Got {r!r}"
+      - name: Without a gust
+        check: |
+          r = describe_wind("27008KT")
+          assert r == "From 270° at 8 kt", f"Got {r!r}"
+      - name: Leading zeros are dropped
+        check: |
+          r = describe_wind("09005KT")
+          assert r == "From 90° at 5 kt", f"Use int() so 090 becomes 90. Got {r!r}"
+      - name: Calm
+        check: |
+          assert describe_wind("00000KT") == "Calm", f"Got {describe_wind('00000KT')!r}"
+    hints:
+      - Check for calm first (`if group == "00000KT":`). Then get `direction`, `speed`, and `gust`.
+      - '`if gust is None:` return the short version; otherwise return the long one.'
+      - |
+        ```python
+            direction = int(group[0:3])
+            speed = int(group[3:5])
+            gust = wind_gust(group)
+            if gust is None:
+                return f"From {direction}° at {speed} kt"
+            return f"From {direction}° at {speed} kt, gusting {gust} kt"
+        ```
+    solution: |
+      def wind_gust(group):
+          g = group.find("G")
+          if g == -1:
+              return None
+          return int(group[g + 1:g + 3])
+
+
+      def describe_wind(group):
+          if group == "00000KT":
+              return "Calm"
+          direction = int(group[0:3])
+          speed = int(group[3:5])
+          gust = wind_gust(group)
+          if gust is None:
+              return f"From {direction}° at {speed} kt"
+          return f"From {direction}° at {speed} kt, gusting {gust} kt"
+
+
+      print(describe_wind("31015G25KT"))
+      print(describe_wind("27008KT"))
+      print(describe_wind("00000KT"))
+
+  - id: c8
+    type: challenge
+    title: "Bonus: variable winds and hurricanes"
+    body: |
+      Two special cases:
+
+      - **Light, shifting winds** use `VRB` instead of a direction: `VRB04KT`
+      - **Very strong winds** use 3 digits for the speed: `090105G130KT` (a hurricane!)
+
+      Write `wind_speed(group)` that returns the speed as a number in **all** these cases. Hint: the
+      speed starts at index 3, and ends either at the `"G"` or at the `"K"` of `KT`.
+    starter: |
+      def wind_speed(group):
+          # the speed always starts at index 3
+          # it ends at the "G" if there's a gust, otherwise at the "KT"
+          # slice out the speed and return it as a number
+
+
+      print(wind_speed("VRB04KT"))
+      print(wind_speed("090105G130KT"))
+
+    tests:
+      - name: Normal groups
+        check: |
+          assert wind_speed("31015G25KT") == 15, f"Got {wind_speed('31015G25KT')!r}"
+          assert wind_speed("27008KT") == 8, f"Got {wind_speed('27008KT')!r}"
+      - name: VRB
+        check: |
+          assert wind_speed("VRB04KT") == 4, f"Got {wind_speed('VRB04KT')!r}"
+      - name: 3-digit speeds
+        check: |
+          assert wind_speed("090105G130KT") == 105, f"Got {wind_speed('090105G130KT')!r}"
+          assert wind_speed("180110KT") == 110, f"Got {wind_speed('180110KT')!r}"
+    hints:
+      - Find where the speed ends with `.find("G")`. If that's -1, use `.find("KT")` instead.
+      - The speed is `group[3:end]`.
+      - |
+        ```python
+            end = group.find("G")
+            if end == -1:
+                end = group.find("KT")
+            return int(group[3:end])
+        ```
+    solution: |
+      def wind_speed(group):
+          end = group.find("G")
+          if end == -1:
+              end = group.find("KT")
+          return int(group[3:end])
+
+
+      print(wind_speed("VRB04KT"))
+      print(wind_speed("090105G130KT"))

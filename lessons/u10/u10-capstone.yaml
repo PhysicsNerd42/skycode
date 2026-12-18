@@ -1,0 +1,2175 @@
+kind: capstone
+title: "{{station}} Storm Desk"
+summary: 'The capstone: a real, live weather program built in 6 milestones (one sitting each) that runs on your
+  own computer.'
+minutes: 120
+export:
+  card: c8
+  folder: storm_desk
+  filename: storm_desk.py
+  requirements:
+  - requests>=2.31
+  - pandas>=2.2
+  - matplotlib>=3.8
+  data:
+  - sample_forecast.json
+  - sample_alerts.json
+  readme: |
+    # {{station}} Storm Desk
+
+    My SkyCode capstone: a live severe-weather briefing for {{city}} ({{station}}).
+
+    It downloads the 48-hour forecast from Open-Meteo and active alerts from the National Weather
+    Service, checks four severe-weather ingredients (instability, deep shear, low-level shear, and
+    cloud base) for every hour, then prints a briefing and saves:
+
+    - `storm_desk_report.txt`: the briefing
+    - `storm_desk_meteogram.png`: a 3-panel chart
+
+    ## Run it on your computer
+
+    You need Python 3.10 or newer (https://www.python.org/downloads/).
+
+    ```
+    cd storm_desk
+    python -m venv .venv
+    # Windows:      .venv\Scripts\activate
+    # Mac / Linux:  source .venv/bin/activate
+    pip install -r requirements.txt
+    python storm_desk.py
+    ```
+
+    (On a Mac, you may need to type `python3` instead of `python`.)
+
+    No internet? Set `USE_SAMPLE = True` near the top of `storm_desk.py` to use the practice files
+    (a made-up severe-weather day, not real data).
+
+    ## Data sources
+
+    - Forecast: Open-Meteo (https://open-meteo.com), free for non-commercial use
+    - Alerts: National Weather Service API (https://api.weather.gov)
+
+    The severe-weather checklist is a simplified teaching tool, not an official forecast.
+cards:
+- id: c1
+  type: hook
+  emoji: 🏆
+  title: 'The Capstone: {{station}} Storm Desk'
+  body: |
+    Everything you've learned comes together here, in **one real program** that you'll keep.
+
+    **The {{station}} Storm Desk** will:
+
+    1. download the **live** 48-hour forecast for {{station}} (Open-Meteo)
+    2. calculate feels-like temperature, cloud base, and wind shear for every hour
+    3. check the four **severe-weather ingredients** and rate the risk, hour by hour
+    4. download any **active NWS alerts** for {{station}}
+    5. print a forecaster's briefing, save it to a **text file**, and save a 3-panel **meteogram**
+    6. keep working calmly when the internet doesn't
+
+    When you finish, you can **download it and run it on your own computer** with
+    `python storm_desk.py`, and it will work exactly the same there.
+
+    **How is this different from a project?**
+
+    | | Projects | Capstone |
+    |---|---|---|
+    | Size | one program, one sitting | six milestones, several sittings |
+    | Guidance | comments for each line of work | a spec for each function, then you design it |
+    | Data | fixed lists or files | live APIs plus practice files for testing |
+    | Skills | one unit plus review | **every** unit |
+
+    Your code **carries forward**: each milestone starts with everything you wrote in the one before,
+    with the next section added at the bottom. Hints are there if you need them. Real programmers
+    look things up all the time!
+- id: c2
+  type: concept
+  title: How the checking works
+  body: |
+    Live weather changes every hour, so the checks can't know the "right" answer for today. Instead,
+    ✓ **Check** tests each of your functions with a **practice day**: a made-up spring severe-weather
+    day at {{station}} (`sample_forecast.json`) and practice alerts (`sample_alerts.json`). They're shaped
+    **exactly** like real API responses, but the weather in them is invented.
+
+    Two things to know:
+
+    - ✓ **Check** *imports* your code, like the last lesson described. Nothing inside
+      `if __name__ == "__main__":` runs during a check.
+    - ▶ **Run** runs your code for real. Once `main()` exists, Run gives you the **live** {{station}} briefing.
+
+    Peek at the practice data any time:
+  code: |
+    import json
+
+    data = json.load(open("sample_forecast.json"))
+    print(data["_note"])
+    print(list(data["hourly"].keys()))
+    print(data["hourly"]["time"][14], data["hourly"]["cape"][14], "J/kg of CAPE")
+- id: c3
+  type: project
+  milestone: 1
+  title: Get the data
+  xp: 50
+  as_module: true
+  body: |
+    **Build the data layer.** Everything else stands on this.
+
+    The starter has the docstring, imports, and **settings** at the top, just like a real program.
+    Below them, write three functions.
+
+    **New tools for this milestone:**
+
+    - `requests.get(url, params=..., timeout=10)` builds the `?latitude=...&hourly=...` part of the
+      URL from a dictionary. You saw this in the live Open-Meteo example.
+    - `",".join(HOURLY)` turns the list of variable names into one comma-separated string.
+    - `json.load(f)` (no **s**) reads JSON from an open **file**. `json.loads` reads it from a string.
+    - `pd.DataFrame(data["hourly"])` turns a dictionary of equal-length lists into a table.
+
+    Open-Meteo parameters you'll need: `latitude`, `longitude`, `hourly`,
+    `temperature_unit: "fahrenheit"`, `wind_speed_unit: "kn"`, `timezone: "{{tz}}"`,
+    `forecast_days`.
+
+    💡 **▶ Run** gets the live forecast. Try `print(to_dataframe(fetch_forecast(LAT, LON)).head())`
+    at the bottom (delete it when you're done).
+  starter: |+
+    """
+    {{station}} STORM DESK
+    by (your name)
+
+    Downloads the latest forecast and alerts for {{city}} ({{station}}),
+    checks the severe-weather ingredients hour by hour, and saves a briefing
+    (storm_desk_report.txt) and a meteogram (storm_desk_meteogram.png).
+
+    Run it:  python storm_desk.py
+    """
+    import json
+    import math
+
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import requests
+
+    # ---- Settings ----
+    STATION = "{{station}}"
+    LAT = {{lat}}
+    LON = {{lon}}
+    FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+    ALERTS_URL = "https://api.weather.gov/alerts/active"
+    USER_AGENT = "{{station}} Storm Desk (student weather project)"
+    HOURLY = [
+        "temperature_2m", "dew_point_2m", "pressure_msl",
+        "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
+        "precipitation_probability", "cape",
+        "wind_speed_925hPa", "wind_direction_925hPa",
+        "wind_speed_500hPa", "wind_direction_500hPa",
+    ]
+    USE_SAMPLE = False          # True = use the practice files instead of the internet
+    REPORT_FILE = "storm_desk_report.txt"
+    CHART_FILE = "storm_desk_meteogram.png"
+
+
+    # ============ MILESTONE 1: GET THE DATA ============
+    # fetch_forecast(lat, lon, days=2)
+    #     Ask Open-Meteo (FORECAST_URL) for the HOURLY variables. Return the parsed JSON.
+    #     Use params=, timeout=10, and raise_for_status().
+    #
+    # load_sample(filename)
+    #     Open a JSON file and return what's inside (json.load).
+    #
+    # to_dataframe(data)
+    #     Turn data["hourly"] into a DataFrame. Convert the "time" column with pd.to_datetime.
+
+  tests:
+  - name: fetch_forecast asks Open-Meteo for the right data
+    check: |
+      import urllib.parse
+      _calls = []
+      class _Resp:
+          status_code = 200
+          def raise_for_status(self):
+              pass
+          def json(self):
+              return {"hourly": {"time": ["2026-05-14T00:00"], "temperature_2m": [60.0]}, "features": []}
+      class _FakeRequests:
+          class RequestException(Exception):
+              pass
+          def get(self, url, params=None, headers=None, timeout=None, **kw):
+              _calls.append({"url": url, "params": params or {}, "headers": headers or {}, "timeout": timeout})
+              return _Resp()
+
+      _g = fetch_forecast.__globals__
+      _real = _g["requests"]
+      _g["requests"] = _FakeRequests()
+      try:
+          _result = fetch_forecast({{lat}}, {{lon}})
+      finally:
+          _g["requests"] = _real
+      assert _calls, "Your function didn't call requests.get."
+      _c = _calls[-1]
+      _full = _c["url"] + "?" + urllib.parse.urlencode(_c["params"])
+      _full = urllib.parse.unquote(_full)
+
+      assert "api.open-meteo.com" in _full, f"Request {FORECAST_URL!r}. You asked for {_c['url']!r}."
+      for piece in ["latitude={{lat}}", "longitude={{lon}}", "cape", "temperature_2m", "wind_speed_500hPa", "fahrenheit", "kn", "{{tz}}"]:
+          assert piece in _full, f"Your request is missing {piece!r}. It was: {_full}"
+      assert _c["timeout"], "Pass timeout=10 to requests.get."
+      assert _result is not None, "fetch_forecast should return the JSON (r.json())."
+  - name: load_sample reads a JSON file
+    check: |
+      d = load_sample("sample_forecast.json")
+      assert isinstance(d, dict) and "hourly" in d, "load_sample should return the parsed JSON dictionary."
+  - name: to_dataframe builds a 48-hour table with real times
+    check: |
+      import json
+      _sample = json.load(open("sample_forecast.json"))
+      _alerts = json.load(open("sample_alerts.json"))
+
+      df = to_dataframe(_sample)
+      assert len(df) == 48, f"The practice forecast has 48 hours, your table has {len(df)} rows."
+      assert "cape" in df.columns and "wind_direction_925hPa" in df.columns, "Every hourly variable should be a column."
+      assert str(df["time"].dtype).startswith("datetime64"), "Convert the time column with pd.to_datetime."
+      assert df["time"].iloc[14].hour == 14, "Row 14 should be 2 PM."
+  hints:
+  - Build a `params` dictionary first, then `r = requests.get(FORECAST_URL, params=params, timeout=10)`, `r.raise_for_status()`,
+    and `return r.json()`.
+  - '`load_sample` is `with open(filename) as f:` and `return json.load(f)`. In `to_dataframe`, after making `df`,
+    replace the column: `df["time"] = pd.to_datetime(df["time"])`.'
+  - |
+    ```python
+    def fetch_forecast(lat, lon, days=2):
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": ",".join(HOURLY),
+            "temperature_unit": "fahrenheit",
+            "wind_speed_unit": "kn",
+            "timezone": "{{tz}}",
+            "forecast_days": days,
+        }
+        r = requests.get(FORECAST_URL, params=params, timeout=10)
+        r.raise_for_status()
+        return r.json()
+    ```
+  solution: |
+    """
+    {{station}} STORM DESK
+
+    Downloads the latest forecast and alerts for {{city}} ({{station}}),
+    checks the severe-weather ingredients hour by hour, and saves a briefing
+    (storm_desk_report.txt) and a meteogram (storm_desk_meteogram.png).
+
+    Run it:  python storm_desk.py
+    """
+    import json
+    import math
+
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import requests
+
+    # ---- Settings ----
+    STATION = "{{station}}"
+    LAT = {{lat}}
+    LON = {{lon}}
+    FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+    ALERTS_URL = "https://api.weather.gov/alerts/active"
+    USER_AGENT = "{{station}} Storm Desk (student weather project)"
+    HOURLY = [
+        "temperature_2m", "dew_point_2m", "pressure_msl",
+        "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
+        "precipitation_probability", "cape",
+        "wind_speed_925hPa", "wind_direction_925hPa",
+        "wind_speed_500hPa", "wind_direction_500hPa",
+    ]
+    USE_SAMPLE = False          # True = use the practice files instead of the internet
+    REPORT_FILE = "storm_desk_report.txt"
+    CHART_FILE = "storm_desk_meteogram.png"
+
+
+    # ============ MILESTONE 1: GET THE DATA ============
+    def fetch_forecast(lat, lon, days=2):
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": ",".join(HOURLY),
+            "temperature_unit": "fahrenheit",
+            "wind_speed_unit": "kn",
+            "timezone": "{{tz}}",
+            "forecast_days": days,
+        }
+        r = requests.get(FORECAST_URL, params=params, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def load_sample(filename):
+        with open(filename) as f:
+            return json.load(f)
+
+
+    def to_dataframe(data):
+        df = pd.DataFrame(data["hourly"])
+        df["time"] = pd.to_datetime(df["time"])
+        return df
+- id: c4
+  type: project
+  milestone: 2
+  title: Weather math
+  xp: 50
+  as_module: true
+  body: |
+    **Turn raw numbers into meteorology.** This is Units 2 and 3 coming back, plus wind shear.
+
+    Your code from Milestone 1 is already in the editor. Add the new section at the bottom.
+
+    **Two kinds of shear.** Open-Meteo gives winds at pressure levels, not heights, so use these
+    stand-ins near {{station}}:
+
+    | Layer | Use | Roughly |
+    |---|---|---|
+    | low-level shear | 10 m wind → **925 hPa** wind | 0–1 km |
+    | deep-layer shear | 10 m wind → **500 hPa** wind | 0–6 km |
+
+    **Adding columns.** Simple math works on whole columns at once:
+    `df["spread"] = df["temperature_2m"] - df["dew_point_2m"]`. Functions like `bulk_shear` want
+    one number at a time, so build those columns with a loop over `zip(...)` and a list, like in the Storm Data unit.
+  starter: |+
+    # ============ MILESTONE 2: WEATHER MATH ============
+    # feels_like(temp_f, wind_kt)    wind chill if temp <= 50°F and wind > 3 mph, else temp_f
+    # cloud_base_ft(temp_f, dewpoint_f)
+    #
+    # add_derived(df)  adds these columns and returns df:
+    #     spread, cloud_base_ft, feels_like (1 decimal),
+    #     shear_low_kt  (10 m wind -> 925 hPa wind)
+    #     shear_deep_kt (10 m wind -> 500 hPa wind)
+
+
+    # ✅ Already done: bulk_shear(dir1, spd1, dir2, spd2) gives the shear between two winds, in kt.
+    def wind_components(direction, speed):
+        rad = math.radians(direction)
+        return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+    def bulk_shear(dir1, spd1, dir2, spd2):
+        u1, v1 = wind_components(dir1, spd1)
+        u2, v2 = wind_components(dir2, spd2)
+        return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+  tests:
+  - name: feels_like
+    check: |
+      assert approx(feels_like(20, 15 / 1.15078), 6.22, 0.1), f"feels_like(20, 13.0 kt) should be about 6.2 (that's 15 mph), got {feels_like(20, 15 / 1.15078)}"
+      assert feels_like(75, 20) == 75, "Above 50°F, feels_like is just the temperature."
+      assert feels_like(40, 1) == 40, "With almost no wind (3 mph or less), feels_like is just the temperature."
+  - name: cloud_base_ft and bulk_shear
+    check: |
+      assert approx(cloud_base_ft(84, 72), 2727.3, 0.5), f"cloud_base_ft(84, 72) should be about 2727, got {cloud_base_ft(84, 72)}"
+      assert approx(bulk_shear(180, 30, 270, 30), 42.4, 0.05), f"bulk_shear(180, 30, 270, 30) should be 42.4, got {bulk_shear(180, 30, 270, 30)}"
+      u, v = wind_components(270, 10)
+      assert approx(u, 10) and approx(v, 0), "wind_components(270, 10) should be about (10, 0)."
+  - name: add_derived adds the new columns
+    check: |
+      import json
+      _sample = json.load(open("sample_forecast.json"))
+      _alerts = json.load(open("sample_alerts.json"))
+
+      df = add_derived(to_dataframe(_sample))
+      for col in ["spread", "cloud_base_ft", "feels_like", "shear_low_kt", "shear_deep_kt"]:
+          assert col in df.columns, f"add_derived should add a {col!r} column."
+      r = df.iloc[14]
+      assert approx(r["spread"], 14.5, 0.05), f"At 2 PM the spread should be 14.5, got {r['spread']}"
+      assert approx(r["shear_deep_kt"], 56.4, 0.15), f"At 2 PM the deep shear should be about 56.4 kt, got {r['shear_deep_kt']}"
+      assert approx(r["shear_low_kt"], 20.9, 0.15), f"At 2 PM the low-level shear should be about 20.9 kt, got {r['shear_low_kt']}"
+  hints:
+  - '`feels_like` is the wind chill formula from Unit 2, with knots converted to mph first and an `if` from Unit
+    3.'
+  - In `add_derived`, make empty lists `feels`, `low`, `deep`. Loop over `zip(df["temperature_2m"], df["wind_direction_10m"],
+    df["wind_speed_10m"], ...)` and append. Then `df["shear_low_kt"] = low`.
+  - |
+    ```python
+    def add_derived(df):
+        df["spread"] = df["temperature_2m"] - df["dew_point_2m"]
+        df["cloud_base_ft"] = df["spread"] / 4.4 * 1000
+        feels = []
+        low = []
+        deep = []
+        for t, d10, s10, d925, s925, d500, s500 in zip(
+                df["temperature_2m"], df["wind_direction_10m"], df["wind_speed_10m"],
+                df["wind_direction_925hPa"], df["wind_speed_925hPa"],
+                df["wind_direction_500hPa"], df["wind_speed_500hPa"]):
+            feels.append(round(feels_like(t, s10), 1))
+            low.append(bulk_shear(d10, s10, d925, s925))
+            deep.append(bulk_shear(d10, s10, d500, s500))
+        df["feels_like"] = feels
+        df["shear_low_kt"] = low
+        df["shear_deep_kt"] = deep
+        return df
+    ```
+  solution: |
+    """
+    {{station}} STORM DESK
+
+    Downloads the latest forecast and alerts for {{city}} ({{station}}),
+    checks the severe-weather ingredients hour by hour, and saves a briefing
+    (storm_desk_report.txt) and a meteogram (storm_desk_meteogram.png).
+
+    Run it:  python storm_desk.py
+    """
+    import json
+    import math
+
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import requests
+
+    # ---- Settings ----
+    STATION = "{{station}}"
+    LAT = {{lat}}
+    LON = {{lon}}
+    FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+    ALERTS_URL = "https://api.weather.gov/alerts/active"
+    USER_AGENT = "{{station}} Storm Desk (student weather project)"
+    HOURLY = [
+        "temperature_2m", "dew_point_2m", "pressure_msl",
+        "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
+        "precipitation_probability", "cape",
+        "wind_speed_925hPa", "wind_direction_925hPa",
+        "wind_speed_500hPa", "wind_direction_500hPa",
+    ]
+    USE_SAMPLE = False          # True = use the practice files instead of the internet
+    REPORT_FILE = "storm_desk_report.txt"
+    CHART_FILE = "storm_desk_meteogram.png"
+
+
+    # ============ MILESTONE 1: GET THE DATA ============
+    def fetch_forecast(lat, lon, days=2):
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": ",".join(HOURLY),
+            "temperature_unit": "fahrenheit",
+            "wind_speed_unit": "kn",
+            "timezone": "{{tz}}",
+            "forecast_days": days,
+        }
+        r = requests.get(FORECAST_URL, params=params, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def load_sample(filename):
+        with open(filename) as f:
+            return json.load(f)
+
+
+    def to_dataframe(data):
+        df = pd.DataFrame(data["hourly"])
+        df["time"] = pd.to_datetime(df["time"])
+        return df
+
+
+    # ============ MILESTONE 2: WEATHER MATH ============
+    def feels_like(temp_f, wind_kt):
+        mph = wind_kt * 1.15078
+        if temp_f <= 50 and mph > 3:
+            v = mph ** 0.16
+            return 35.74 + 0.6215 * temp_f - 35.75 * v + 0.4275 * temp_f * v
+        return temp_f
+
+
+    def cloud_base_ft(temp_f, dewpoint_f):
+        return (temp_f - dewpoint_f) / 4.4 * 1000
+
+
+    def wind_components(direction, speed):
+        rad = math.radians(direction)
+        return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+    def bulk_shear(dir1, spd1, dir2, spd2):
+        u1, v1 = wind_components(dir1, spd1)
+        u2, v2 = wind_components(dir2, spd2)
+        return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+
+    def add_derived(df):
+        df["spread"] = df["temperature_2m"] - df["dew_point_2m"]
+        df["cloud_base_ft"] = df["spread"] / 4.4 * 1000
+        feels = []
+        low = []
+        deep = []
+        for t, d10, s10, d925, s925, d500, s500 in zip(
+                df["temperature_2m"], df["wind_direction_10m"], df["wind_speed_10m"],
+                df["wind_direction_925hPa"], df["wind_speed_925hPa"],
+                df["wind_direction_500hPa"], df["wind_speed_500hPa"]):
+            feels.append(round(feels_like(t, s10), 1))
+            low.append(bulk_shear(d10, s10, d925, s925))
+            deep.append(bulk_shear(d10, s10, d500, s500))
+        df["feels_like"] = feels
+        df["shear_low_kt"] = low
+        df["shear_deep_kt"] = deep
+        return df
+  continues: true
+- id: c5
+  type: project
+  milestone: 3
+  title: Severe weather analysis
+  xp: 50
+  as_module: true
+  body: |
+    **Rate the severe-weather threat, hour by hour.**
+
+    One new ingredient: **CAPE** (Convective Available Potential Energy, in J/kg) measures how
+    **unstable** the air is: how much energy a rising bubble of air would have. No instability, no
+    thunderstorms, so CAPE comes first.
+
+    | Ingredient | Present when |
+    |---|---|
+    | Instability | CAPE **≥ 1000** J/kg |
+    | Deep-layer shear | **≥ 40** kt |
+    | Low-level shear | **≥ 20** kt |
+    | Low cloud base | **< 3300** ft |
+
+    `risk_level(cape, count)`: if CAPE is under **250**, it's `"NONE"`. Otherwise 4 → `"HIGH"`,
+    3 → `"ELEVATED"`, 2 → `"MARGINAL"`, 0–1 → `"LOW"`.
+
+    For `riskiest_hour`, sort by two columns at once: `df.sort_values(["ingredients", "cape"], ascending=False)`.
+    For `daily_summary`, `df["time"].dt.date` gives each row's date, which you can group by.
+    Build the result with `pd.DataFrame({"high": ..., "low": ..., ...})`, where each value is a grouped Series.
+
+    ⚠️ This is a simplified teaching checklist, not an official SPC method.
+  starter: |+
+    # ============ MILESTONE 3: SEVERE WEATHER ANALYSIS ============
+    # ingredient_count(cape, shear_deep, shear_low, cloud_base) -> 0 to 4
+    # risk_level(cape, count) -> "NONE", "LOW", "MARGINAL", "ELEVATED", or "HIGH"
+    # analyze(df)        adds "ingredients" and "risk" columns, returns df
+    # riskiest_hour(df)  -> the ROW with the most ingredients (highest CAPE breaks ties)
+    # daily_summary(df)  -> one row per date: high, low, max_gust, max_precip, max_ingredients
+
+  tests:
+  - name: ingredient_count and risk_level
+    check: |
+      assert ingredient_count(1500, 50, 25, 2000) == 4 and ingredient_count(0, 10, 5, 5000) == 0, "Check ingredient_count's four thresholds."
+      assert ingredient_count(1000, 40, 20, 3299) == 4, "The thresholds are CAPE >= 1000, deep >= 40, low >= 20, cloud base < 3300."
+      assert risk_level(100, 4) == "NONE", "With CAPE under 250 the risk is NONE, no matter what."
+      assert [risk_level(2000, n) for n in (4, 3, 2, 1, 0)] == ["HIGH", "ELEVATED", "MARGINAL", "LOW", "LOW"], "Check risk_level's labels."
+  - name: analyze and riskiest_hour
+    check: |
+      import json
+      _sample = json.load(open("sample_forecast.json"))
+      _alerts = json.load(open("sample_alerts.json"))
+
+      _df = analyze(add_derived(to_dataframe(_sample)))
+
+      assert "ingredients" in _df.columns and "risk" in _df.columns, "analyze should add ingredients and risk columns."
+      assert (_df["risk"] == "HIGH").sum() == 4, f"The practice day should have 4 HIGH-risk hours, got {(_df['risk'] == 'HIGH').sum()}"
+      w = riskiest_hour(_df)
+      assert w["time"].hour == 14 and w["risk"] == "HIGH", f"The riskiest hour should be 14:00 (HIGH), got {w['time']} ({w['risk']})"
+  - name: daily_summary
+    check: |
+      import json
+      _sample = json.load(open("sample_forecast.json"))
+      _alerts = json.load(open("sample_alerts.json"))
+
+      _df = analyze(add_derived(to_dataframe(_sample)))
+
+      d = daily_summary(_df)
+      assert len(d) == 2, f"There should be one row per day (2), got {len(d)}"
+      for col in ["high", "low", "max_gust", "max_precip", "max_ingredients"]:
+          assert col in d.columns, f"daily_summary needs a {col!r} column."
+      assert list(d["high"]) == [86.0, 66.0], f"The daily highs should be [86.0, 66.0], got {list(d['high'])}"
+      assert list(d["max_ingredients"]) == [4, 1], f"max_ingredients should be [4, 1], got {list(d['max_ingredients'])}"
+  hints:
+  - '`ingredient_count` is like `ingredients` from the Supercell Setup Checker, with one more `if`. `analyze` loops
+    over `zip(df["cape"], df["shear_deep_kt"], df["shear_low_kt"], df["cloud_base_ft"])`.'
+  - '`riskiest_hour` is one line: `return df.sort_values(["ingredients", "cape"], ascending=False).iloc[0]`. In
+    `daily_summary`, start with `days = df.groupby(df["time"].dt.date)`.'
+  - |
+    ```python
+    def daily_summary(df):
+        days = df.groupby(df["time"].dt.date)
+        return pd.DataFrame({
+            "high": days["temperature_2m"].max(),
+            "low": days["temperature_2m"].min(),
+            "max_gust": days["wind_gusts_10m"].max(),
+            "max_precip": days["precipitation_probability"].max(),
+            "max_ingredients": days["ingredients"].max(),
+        })
+    ```
+  solution: |
+    """
+    {{station}} STORM DESK
+
+    Downloads the latest forecast and alerts for {{city}} ({{station}}),
+    checks the severe-weather ingredients hour by hour, and saves a briefing
+    (storm_desk_report.txt) and a meteogram (storm_desk_meteogram.png).
+
+    Run it:  python storm_desk.py
+    """
+    import json
+    import math
+
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import requests
+
+    # ---- Settings ----
+    STATION = "{{station}}"
+    LAT = {{lat}}
+    LON = {{lon}}
+    FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+    ALERTS_URL = "https://api.weather.gov/alerts/active"
+    USER_AGENT = "{{station}} Storm Desk (student weather project)"
+    HOURLY = [
+        "temperature_2m", "dew_point_2m", "pressure_msl",
+        "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
+        "precipitation_probability", "cape",
+        "wind_speed_925hPa", "wind_direction_925hPa",
+        "wind_speed_500hPa", "wind_direction_500hPa",
+    ]
+    USE_SAMPLE = False          # True = use the practice files instead of the internet
+    REPORT_FILE = "storm_desk_report.txt"
+    CHART_FILE = "storm_desk_meteogram.png"
+
+
+    # ============ MILESTONE 1: GET THE DATA ============
+    def fetch_forecast(lat, lon, days=2):
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": ",".join(HOURLY),
+            "temperature_unit": "fahrenheit",
+            "wind_speed_unit": "kn",
+            "timezone": "{{tz}}",
+            "forecast_days": days,
+        }
+        r = requests.get(FORECAST_URL, params=params, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def load_sample(filename):
+        with open(filename) as f:
+            return json.load(f)
+
+
+    def to_dataframe(data):
+        df = pd.DataFrame(data["hourly"])
+        df["time"] = pd.to_datetime(df["time"])
+        return df
+
+
+    # ============ MILESTONE 2: WEATHER MATH ============
+    def feels_like(temp_f, wind_kt):
+        mph = wind_kt * 1.15078
+        if temp_f <= 50 and mph > 3:
+            v = mph ** 0.16
+            return 35.74 + 0.6215 * temp_f - 35.75 * v + 0.4275 * temp_f * v
+        return temp_f
+
+
+    def cloud_base_ft(temp_f, dewpoint_f):
+        return (temp_f - dewpoint_f) / 4.4 * 1000
+
+
+    def wind_components(direction, speed):
+        rad = math.radians(direction)
+        return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+    def bulk_shear(dir1, spd1, dir2, spd2):
+        u1, v1 = wind_components(dir1, spd1)
+        u2, v2 = wind_components(dir2, spd2)
+        return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+
+    def add_derived(df):
+        df["spread"] = df["temperature_2m"] - df["dew_point_2m"]
+        df["cloud_base_ft"] = df["spread"] / 4.4 * 1000
+        feels = []
+        low = []
+        deep = []
+        for t, d10, s10, d925, s925, d500, s500 in zip(
+                df["temperature_2m"], df["wind_direction_10m"], df["wind_speed_10m"],
+                df["wind_direction_925hPa"], df["wind_speed_925hPa"],
+                df["wind_direction_500hPa"], df["wind_speed_500hPa"]):
+            feels.append(round(feels_like(t, s10), 1))
+            low.append(bulk_shear(d10, s10, d925, s925))
+            deep.append(bulk_shear(d10, s10, d500, s500))
+        df["feels_like"] = feels
+        df["shear_low_kt"] = low
+        df["shear_deep_kt"] = deep
+        return df
+
+
+    # ============ MILESTONE 3: SEVERE WEATHER ANALYSIS ============
+    def ingredient_count(cape, shear_deep, shear_low, cloud_base):
+        count = 0
+        if cape >= 1000:
+            count = count + 1
+        if shear_deep >= 40:
+            count = count + 1
+        if shear_low >= 20:
+            count = count + 1
+        if cloud_base < 3300:
+            count = count + 1
+        return count
+
+
+    def risk_level(cape, count):
+        if cape < 250:
+            return "NONE"
+        if count == 4:
+            return "HIGH"
+        elif count == 3:
+            return "ELEVATED"
+        elif count == 2:
+            return "MARGINAL"
+        return "LOW"
+
+
+    def analyze(df):
+        counts = []
+        risks = []
+        for cape, deep, low, base in zip(df["cape"], df["shear_deep_kt"], df["shear_low_kt"], df["cloud_base_ft"]):
+            n = ingredient_count(cape, deep, low, base)
+            counts.append(n)
+            risks.append(risk_level(cape, n))
+        df["ingredients"] = counts
+        df["risk"] = risks
+        return df
+
+
+    def riskiest_hour(df):
+        return df.sort_values(["ingredients", "cape"], ascending=False).iloc[0]
+
+
+    def daily_summary(df):
+        days = df.groupby(df["time"].dt.date)
+        return pd.DataFrame({
+            "high": days["temperature_2m"].max(),
+            "low": days["temperature_2m"].min(),
+            "max_gust": days["wind_gusts_10m"].max(),
+            "max_precip": days["precipitation_probability"].max(),
+            "max_ingredients": days["ingredients"].max(),
+        })
+  continues: true
+- id: c6
+  type: project
+  milestone: 4
+  title: NWS alerts
+  xp: 50
+  as_module: true
+  body: |
+    **Bring in the National Weather Service.**
+
+    `api.weather.gov` is the real NWS. It has two rules: say who you are with a **User-Agent** header,
+    and don't hammer it with requests.
+
+    ```python
+    requests.get(ALERTS_URL, params={"point": f"{lat},{lon}"},
+                 headers={"User-Agent": USER_AGENT}, timeout=10)
+    ```
+
+    The response looks just like the practice alerts from the JSON unit: a list of `features`, each with
+    `properties`. Most of the time {{station}} has **no** alerts, so your code must handle an empty list.
+    Use `.get()` for fields that might be missing.
+
+    Most serious first: loop over `SEVERITY_ORDER`, and for each level, add the alerts with that severity.
+  starter: |+
+    # ============ MILESTONE 4: ALERTS ============
+    # SEVERITY_ORDER = ["Extreme", "Severe", "Moderate", "Minor", "Unknown"]
+    #
+    # fetch_alerts(lat, lon)
+    #     GET ALERTS_URL with params {"point": "lat,lon"} and a User-Agent header. Return the JSON.
+    #
+    # parse_alerts(data) -> list of {"event", "severity", "headline"} dictionaries,
+    #     most serious first (use SEVERITY_ORDER). Unknown severities count as "Unknown".
+
+  tests:
+  - name: fetch_alerts asks the NWS politely
+    check: |
+      import urllib.parse
+      _calls = []
+      class _Resp:
+          status_code = 200
+          def raise_for_status(self):
+              pass
+          def json(self):
+              return {"hourly": {"time": ["2026-05-14T00:00"], "temperature_2m": [60.0]}, "features": []}
+      class _FakeRequests:
+          class RequestException(Exception):
+              pass
+          def get(self, url, params=None, headers=None, timeout=None, **kw):
+              _calls.append({"url": url, "params": params or {}, "headers": headers or {}, "timeout": timeout})
+              return _Resp()
+
+      _g = fetch_alerts.__globals__
+      _real = _g["requests"]
+      _g["requests"] = _FakeRequests()
+      try:
+          _result = fetch_alerts({{lat}}, {{lon}})
+      finally:
+          _g["requests"] = _real
+      assert _calls, "Your function didn't call requests.get."
+      _c = _calls[-1]
+      _full = _c["url"] + "?" + urllib.parse.urlencode(_c["params"])
+      _full = urllib.parse.unquote(_full)
+
+      assert "api.weather.gov/alerts/active" in _full, f"Request ALERTS_URL. You asked for {_c['url']!r}."
+      assert "point={{lat}},{{lon}}" in _full, f"Ask for the alerts at point={{lat}},{{lon}}. Your request: {_full}"
+      assert _c["headers"].get("User-Agent"), "api.weather.gov requires a User-Agent header: headers={'User-Agent': USER_AGENT}"
+      assert _c["timeout"], "Pass timeout=10."
+  - name: parse_alerts puts the most serious first
+    check: |
+      import json
+      _sample = json.load(open("sample_forecast.json"))
+      _alerts = json.load(open("sample_alerts.json"))
+
+      a = parse_alerts(_alerts)
+      assert len(a) == 2, f"There are 2 practice alerts, got {len(a)}"
+      assert a[0]["event"] == "Tornado Watch" and a[0]["severity"] == "Extreme", f"The Extreme Tornado Watch should be first, got {a[0]}"
+      assert "headline" in a[1], "Each alert needs event, severity, and headline."
+      assert parse_alerts({"features": []}) == [], "No features → an empty list."
+      odd = parse_alerts({"features": [{"properties": {"event": "Test Message", "severity": "Weird"}}]})
+      assert odd[0]["severity"] == "Unknown", "Severities not in SEVERITY_ORDER should become 'Unknown'."
+  hints:
+  - '`fetch_alerts` looks like `fetch_forecast`, plus `headers={"User-Agent": USER_AGENT}`.'
+  - In `parse_alerts`, loop over `data["features"]`, use `p = feature["properties"]`, and `p.get("severity", "Unknown")`.
+    Then build an `ordered` list with two nested loops.
+  - |
+    ```python
+    def parse_alerts(data):
+        alerts = []
+        for feature in data["features"]:
+            p = feature["properties"]
+            severity = p.get("severity", "Unknown")
+            if severity not in SEVERITY_ORDER:
+                severity = "Unknown"
+            alerts.append({"event": p["event"], "severity": severity, "headline": p.get("headline") or p["event"]})
+        ordered = []                      # most serious first
+        for level in SEVERITY_ORDER:
+            for a in alerts:
+                if a["severity"] == level:
+                    ordered.append(a)
+        return ordered
+    ```
+  solution: |
+    """
+    {{station}} STORM DESK
+
+    Downloads the latest forecast and alerts for {{city}} ({{station}}),
+    checks the severe-weather ingredients hour by hour, and saves a briefing
+    (storm_desk_report.txt) and a meteogram (storm_desk_meteogram.png).
+
+    Run it:  python storm_desk.py
+    """
+    import json
+    import math
+
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import requests
+
+    # ---- Settings ----
+    STATION = "{{station}}"
+    LAT = {{lat}}
+    LON = {{lon}}
+    FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+    ALERTS_URL = "https://api.weather.gov/alerts/active"
+    USER_AGENT = "{{station}} Storm Desk (student weather project)"
+    HOURLY = [
+        "temperature_2m", "dew_point_2m", "pressure_msl",
+        "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
+        "precipitation_probability", "cape",
+        "wind_speed_925hPa", "wind_direction_925hPa",
+        "wind_speed_500hPa", "wind_direction_500hPa",
+    ]
+    USE_SAMPLE = False          # True = use the practice files instead of the internet
+    REPORT_FILE = "storm_desk_report.txt"
+    CHART_FILE = "storm_desk_meteogram.png"
+
+
+    # ============ MILESTONE 1: GET THE DATA ============
+    def fetch_forecast(lat, lon, days=2):
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": ",".join(HOURLY),
+            "temperature_unit": "fahrenheit",
+            "wind_speed_unit": "kn",
+            "timezone": "{{tz}}",
+            "forecast_days": days,
+        }
+        r = requests.get(FORECAST_URL, params=params, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def load_sample(filename):
+        with open(filename) as f:
+            return json.load(f)
+
+
+    def to_dataframe(data):
+        df = pd.DataFrame(data["hourly"])
+        df["time"] = pd.to_datetime(df["time"])
+        return df
+
+
+    # ============ MILESTONE 2: WEATHER MATH ============
+    def feels_like(temp_f, wind_kt):
+        mph = wind_kt * 1.15078
+        if temp_f <= 50 and mph > 3:
+            v = mph ** 0.16
+            return 35.74 + 0.6215 * temp_f - 35.75 * v + 0.4275 * temp_f * v
+        return temp_f
+
+
+    def cloud_base_ft(temp_f, dewpoint_f):
+        return (temp_f - dewpoint_f) / 4.4 * 1000
+
+
+    def wind_components(direction, speed):
+        rad = math.radians(direction)
+        return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+    def bulk_shear(dir1, spd1, dir2, spd2):
+        u1, v1 = wind_components(dir1, spd1)
+        u2, v2 = wind_components(dir2, spd2)
+        return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+
+    def add_derived(df):
+        df["spread"] = df["temperature_2m"] - df["dew_point_2m"]
+        df["cloud_base_ft"] = df["spread"] / 4.4 * 1000
+        feels = []
+        low = []
+        deep = []
+        for t, d10, s10, d925, s925, d500, s500 in zip(
+                df["temperature_2m"], df["wind_direction_10m"], df["wind_speed_10m"],
+                df["wind_direction_925hPa"], df["wind_speed_925hPa"],
+                df["wind_direction_500hPa"], df["wind_speed_500hPa"]):
+            feels.append(round(feels_like(t, s10), 1))
+            low.append(bulk_shear(d10, s10, d925, s925))
+            deep.append(bulk_shear(d10, s10, d500, s500))
+        df["feels_like"] = feels
+        df["shear_low_kt"] = low
+        df["shear_deep_kt"] = deep
+        return df
+
+
+    # ============ MILESTONE 3: SEVERE WEATHER ANALYSIS ============
+    def ingredient_count(cape, shear_deep, shear_low, cloud_base):
+        count = 0
+        if cape >= 1000:
+            count = count + 1
+        if shear_deep >= 40:
+            count = count + 1
+        if shear_low >= 20:
+            count = count + 1
+        if cloud_base < 3300:
+            count = count + 1
+        return count
+
+
+    def risk_level(cape, count):
+        if cape < 250:
+            return "NONE"
+        if count == 4:
+            return "HIGH"
+        elif count == 3:
+            return "ELEVATED"
+        elif count == 2:
+            return "MARGINAL"
+        return "LOW"
+
+
+    def analyze(df):
+        counts = []
+        risks = []
+        for cape, deep, low, base in zip(df["cape"], df["shear_deep_kt"], df["shear_low_kt"], df["cloud_base_ft"]):
+            n = ingredient_count(cape, deep, low, base)
+            counts.append(n)
+            risks.append(risk_level(cape, n))
+        df["ingredients"] = counts
+        df["risk"] = risks
+        return df
+
+
+    def riskiest_hour(df):
+        return df.sort_values(["ingredients", "cape"], ascending=False).iloc[0]
+
+
+    def daily_summary(df):
+        days = df.groupby(df["time"].dt.date)
+        return pd.DataFrame({
+            "high": days["temperature_2m"].max(),
+            "low": days["temperature_2m"].min(),
+            "max_gust": days["wind_gusts_10m"].max(),
+            "max_precip": days["precipitation_probability"].max(),
+            "max_ingredients": days["ingredients"].max(),
+        })
+
+
+    # ============ MILESTONE 4: ALERTS ============
+    SEVERITY_ORDER = ["Extreme", "Severe", "Moderate", "Minor", "Unknown"]
+
+
+    def fetch_alerts(lat, lon):
+        r = requests.get(ALERTS_URL, params={"point": f"{lat},{lon}"},
+                         headers={"User-Agent": USER_AGENT}, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def parse_alerts(data):
+        alerts = []
+        for feature in data["features"]:
+            p = feature["properties"]
+            severity = p.get("severity", "Unknown")
+            if severity not in SEVERITY_ORDER:
+                severity = "Unknown"
+            alerts.append({"event": p["event"], "severity": severity, "headline": p.get("headline") or p["event"]})
+        ordered = []                      # most serious first
+        for level in SEVERITY_ORDER:
+            for a in alerts:
+                if a["severity"] == level:
+                    ordered.append(a)
+        return ordered
+  continues: true
+- id: c7
+  type: project
+  milestone: 5
+  title: Briefing, report & chart
+  xp: 50
+  as_module: true
+  body: |
+    **Make it human-readable**, on screen, in a file, and as a picture.
+
+    `briefing_lines` returns a **list of strings** (one per line), so the same lines can be printed
+    **and** saved. Something like:
+
+    ```
+    ===== {{station}} STORM DESK =====
+    Thu May 14, 12 AM: 66°F (feels like 66°F), dew point 61°F
+    Wind S at 10 kt, gusts 18 kt, pressure 1008.5 hPa
+
+    DAY        HIGH  LOW  GUST  RAIN%  INGREDIENTS
+    Thu 05/14    86   62    43    82%  4 of 4
+    Fri 05/15    66   58    24    36%  1 of 4
+
+    Severe risk peaks Thu 02 PM: HIGH (4 of 4 ingredients, CAPE 2092 J/kg, deep shear 56 kt)
+
+    ALERTS:
+      [Extreme] Tornado Watch issued May 14 at 1:10PM until 9:00PM
+    ```
+
+    **Formatting dates:** `f"{row['time']:%a %b %d, %I %p}"` gives `Thu May 14, 02 PM`.
+    `for day, row in daily.iterrows():` loops over a DataFrame's rows.
+    `pd.Timestamp.now().floor("h")` is the current hour.
+
+    The meteogram: 3 stacked panels (temperature and dew point, pressure, and CAPE with a dashed line at
+    1000), `fig.suptitle`, then `fig.savefig(filename)`. Don't call `plt.show()` here. `main()` will.
+  starter: |+
+    # ============ MILESTONE 5: THE BRIEFING AND THE CHART ============
+    # compass_8(degrees)
+    # current_row(df)    -> the first row at or after the current hour (or the first row)
+    # briefing_lines(df, daily, alerts) -> a LIST of text lines (see the mission brief)
+    #     alerts can be a list, an empty list, or None (couldn't download)
+    # save_report(filename, lines)      -> writes one line per string, returns how many
+    # make_meteogram(df, filename)      -> 3 stacked panels, saved with savefig, returns filename
+
+  tests:
+  - name: compass_8 and current_row
+    check: |
+      import json
+      _sample = json.load(open("sample_forecast.json"))
+      _alerts = json.load(open("sample_alerts.json"))
+
+      _df = analyze(add_derived(to_dataframe(_sample)))
+
+      assert compass_8(310) == "NW" and compass_8(355) == "N", "Check compass_8."
+      assert current_row(_df)["time"] == _df["time"].iloc[0], "For old data (the practice day is in the past), current_row should give the first row."
+  - name: briefing_lines tells the story
+    check: |
+      import json
+      _sample = json.load(open("sample_forecast.json"))
+      _alerts = json.load(open("sample_alerts.json"))
+
+      _df = analyze(add_derived(to_dataframe(_sample)))
+
+      lines = briefing_lines(_df, daily_summary(_df), parse_alerts(_alerts))
+      assert isinstance(lines, list) and all(isinstance(x, str) for x in lines), "briefing_lines should return a list of strings."
+      text = "\n".join(lines)
+      for piece, what in [("{{station}}", "the station"), ("86", "the day-1 high"), ("HIGH", "the risk level"), ("Tornado Watch", "the alerts")]:
+          assert piece in text, f"Your briefing is missing {what} ({piece!r})."
+      assert "unavailable" in "\n".join(briefing_lines(_df, daily_summary(_df), None)).lower(), "When alerts is None, say alerts are unavailable."
+      assert "none" in "\n".join(briefing_lines(_df, daily_summary(_df), [])).lower(), "When alerts is an empty list, say there are none."
+  - name: save_report and make_meteogram write files
+    check: |
+      import json
+      _sample = json.load(open("sample_forecast.json"))
+      _alerts = json.load(open("sample_alerts.json"))
+
+      _df = analyze(add_derived(to_dataframe(_sample)))
+
+      import os
+      assert save_report("check_report.txt", ["a", "b", "c"]) == 3, "save_report should return the number of lines."
+      assert open("check_report.txt").read().splitlines() == ["a", "b", "c"], "save_report should write one line per string."
+      name = make_meteogram(_df, "check_chart.png")
+      assert name == "check_chart.png", "make_meteogram should return the filename."
+      assert os.path.exists("check_chart.png") and os.path.getsize("check_chart.png") > 10000, "make_meteogram should save a chart image with savefig."
+      import matplotlib.pyplot as plt
+      if plt.get_fignums():  # (it's fine to close the figure after saving it)
+          assert len(plt.gcf().axes) == 3, "The meteogram should have 3 stacked panels."
+      plt.close("all")
+  hints:
+  - Start `briefing_lines` with `now = current_row(df)` and `worst = riskiest_hour(df)`, then `lines = [...]` and
+    `lines.append(...)` for each part. `return lines`.
+  - '`make_meteogram`: `fig, (top, middle, bottom) = plt.subplots(3, 1, sharex=True, figsize=(9, 9))`, like the
+    Meteogram project. For CAPE: `bottom.bar(df["time"], df["cape"], width=0.04)`.'
+  - |
+    ```python
+    def current_row(df):
+        """The forecast hour that matches right now (or the first hour, for old data)."""
+        upcoming = df[df["time"] >= pd.Timestamp.now().floor("h")]
+        if len(upcoming) > 0:
+            return upcoming.iloc[0]
+        return df.iloc[0]
+
+
+    def save_report(filename, lines):
+        with open(filename, "w") as f:
+            for line in lines:
+                f.write(line + "\n")
+        return len(lines)
+    ```
+  solution: |
+    """
+    {{station}} STORM DESK
+
+    Downloads the latest forecast and alerts for {{city}} ({{station}}),
+    checks the severe-weather ingredients hour by hour, and saves a briefing
+    (storm_desk_report.txt) and a meteogram (storm_desk_meteogram.png).
+
+    Run it:  python storm_desk.py
+    """
+    import json
+    import math
+
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import requests
+
+    # ---- Settings ----
+    STATION = "{{station}}"
+    LAT = {{lat}}
+    LON = {{lon}}
+    FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+    ALERTS_URL = "https://api.weather.gov/alerts/active"
+    USER_AGENT = "{{station}} Storm Desk (student weather project)"
+    HOURLY = [
+        "temperature_2m", "dew_point_2m", "pressure_msl",
+        "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
+        "precipitation_probability", "cape",
+        "wind_speed_925hPa", "wind_direction_925hPa",
+        "wind_speed_500hPa", "wind_direction_500hPa",
+    ]
+    USE_SAMPLE = False          # True = use the practice files instead of the internet
+    REPORT_FILE = "storm_desk_report.txt"
+    CHART_FILE = "storm_desk_meteogram.png"
+
+
+    # ============ MILESTONE 1: GET THE DATA ============
+    def fetch_forecast(lat, lon, days=2):
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": ",".join(HOURLY),
+            "temperature_unit": "fahrenheit",
+            "wind_speed_unit": "kn",
+            "timezone": "{{tz}}",
+            "forecast_days": days,
+        }
+        r = requests.get(FORECAST_URL, params=params, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def load_sample(filename):
+        with open(filename) as f:
+            return json.load(f)
+
+
+    def to_dataframe(data):
+        df = pd.DataFrame(data["hourly"])
+        df["time"] = pd.to_datetime(df["time"])
+        return df
+
+
+    # ============ MILESTONE 2: WEATHER MATH ============
+    def feels_like(temp_f, wind_kt):
+        mph = wind_kt * 1.15078
+        if temp_f <= 50 and mph > 3:
+            v = mph ** 0.16
+            return 35.74 + 0.6215 * temp_f - 35.75 * v + 0.4275 * temp_f * v
+        return temp_f
+
+
+    def cloud_base_ft(temp_f, dewpoint_f):
+        return (temp_f - dewpoint_f) / 4.4 * 1000
+
+
+    def wind_components(direction, speed):
+        rad = math.radians(direction)
+        return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+    def bulk_shear(dir1, spd1, dir2, spd2):
+        u1, v1 = wind_components(dir1, spd1)
+        u2, v2 = wind_components(dir2, spd2)
+        return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+
+    def add_derived(df):
+        df["spread"] = df["temperature_2m"] - df["dew_point_2m"]
+        df["cloud_base_ft"] = df["spread"] / 4.4 * 1000
+        feels = []
+        low = []
+        deep = []
+        for t, d10, s10, d925, s925, d500, s500 in zip(
+                df["temperature_2m"], df["wind_direction_10m"], df["wind_speed_10m"],
+                df["wind_direction_925hPa"], df["wind_speed_925hPa"],
+                df["wind_direction_500hPa"], df["wind_speed_500hPa"]):
+            feels.append(round(feels_like(t, s10), 1))
+            low.append(bulk_shear(d10, s10, d925, s925))
+            deep.append(bulk_shear(d10, s10, d500, s500))
+        df["feels_like"] = feels
+        df["shear_low_kt"] = low
+        df["shear_deep_kt"] = deep
+        return df
+
+
+    # ============ MILESTONE 3: SEVERE WEATHER ANALYSIS ============
+    def ingredient_count(cape, shear_deep, shear_low, cloud_base):
+        count = 0
+        if cape >= 1000:
+            count = count + 1
+        if shear_deep >= 40:
+            count = count + 1
+        if shear_low >= 20:
+            count = count + 1
+        if cloud_base < 3300:
+            count = count + 1
+        return count
+
+
+    def risk_level(cape, count):
+        if cape < 250:
+            return "NONE"
+        if count == 4:
+            return "HIGH"
+        elif count == 3:
+            return "ELEVATED"
+        elif count == 2:
+            return "MARGINAL"
+        return "LOW"
+
+
+    def analyze(df):
+        counts = []
+        risks = []
+        for cape, deep, low, base in zip(df["cape"], df["shear_deep_kt"], df["shear_low_kt"], df["cloud_base_ft"]):
+            n = ingredient_count(cape, deep, low, base)
+            counts.append(n)
+            risks.append(risk_level(cape, n))
+        df["ingredients"] = counts
+        df["risk"] = risks
+        return df
+
+
+    def riskiest_hour(df):
+        return df.sort_values(["ingredients", "cape"], ascending=False).iloc[0]
+
+
+    def daily_summary(df):
+        days = df.groupby(df["time"].dt.date)
+        return pd.DataFrame({
+            "high": days["temperature_2m"].max(),
+            "low": days["temperature_2m"].min(),
+            "max_gust": days["wind_gusts_10m"].max(),
+            "max_precip": days["precipitation_probability"].max(),
+            "max_ingredients": days["ingredients"].max(),
+        })
+
+
+    # ============ MILESTONE 4: ALERTS ============
+    SEVERITY_ORDER = ["Extreme", "Severe", "Moderate", "Minor", "Unknown"]
+
+
+    def fetch_alerts(lat, lon):
+        r = requests.get(ALERTS_URL, params={"point": f"{lat},{lon}"},
+                         headers={"User-Agent": USER_AGENT}, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def parse_alerts(data):
+        alerts = []
+        for feature in data["features"]:
+            p = feature["properties"]
+            severity = p.get("severity", "Unknown")
+            if severity not in SEVERITY_ORDER:
+                severity = "Unknown"
+            alerts.append({"event": p["event"], "severity": severity, "headline": p.get("headline") or p["event"]})
+        ordered = []                      # most serious first
+        for level in SEVERITY_ORDER:
+            for a in alerts:
+                if a["severity"] == level:
+                    ordered.append(a)
+        return ordered
+
+
+    # ============ MILESTONE 5: THE BRIEFING AND THE CHART ============
+    def compass_8(degrees):
+        points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+        return points[round(degrees / 45) % 8]
+
+
+    def current_row(df):
+        """The forecast hour that matches right now (or the first hour, for old data)."""
+        upcoming = df[df["time"] >= pd.Timestamp.now().floor("h")]
+        if len(upcoming) > 0:
+            return upcoming.iloc[0]
+        return df.iloc[0]
+
+
+    def briefing_lines(df, daily, alerts):
+        now = current_row(df)
+        worst = riskiest_hour(df)
+        lines = [
+            f"===== {STATION} STORM DESK =====",
+            f"{now['time']:%a %b %d, %I %p}: {now['temperature_2m']:.0f}°F "
+            f"(feels like {now['feels_like']:.0f}°F), dew point {now['dew_point_2m']:.0f}°F",
+            f"Wind {compass_8(now['wind_direction_10m'])} at {now['wind_speed_10m']:.0f} kt, "
+            f"gusts {now['wind_gusts_10m']:.0f} kt, pressure {now['pressure_msl']:.1f} hPa",
+            "",
+            "DAY        HIGH  LOW  GUST  RAIN%  INGREDIENTS",
+        ]
+        for day, row in daily.iterrows():
+            lines.append(f"{day:%a %m/%d}  {row['high']:>4.0f} {row['low']:>4.0f} {row['max_gust']:>5.0f} "
+                         f"{row['max_precip']:>5.0f}%  {row['max_ingredients']:.0f} of 4")
+        lines.append("")
+        if worst["risk"] == "NONE":
+            lines.append("Severe risk: NONE (not enough instability for storms)")
+        else:
+            lines.append(f"Severe risk peaks {worst['time']:%a %I %p}: {worst['risk']} "
+                         f"({worst['ingredients']} of 4 ingredients, CAPE {worst['cape']:.0f} J/kg, "
+                         f"deep shear {worst['shear_deep_kt']:.0f} kt)")
+        lines.append("")
+        if alerts is None:
+            lines.append("Alerts: unavailable right now")
+        elif len(alerts) == 0:
+            lines.append("Alerts: none in effect")
+        else:
+            lines.append("ALERTS:")
+            for a in alerts:
+                lines.append(f"  [{a['severity']}] {a['headline']}")
+        return lines
+
+
+    def save_report(filename, lines):
+        with open(filename, "w") as f:
+            for line in lines:
+                f.write(line + "\n")
+        return len(lines)
+
+
+    def make_meteogram(df, filename):
+        fig, (top, middle, bottom) = plt.subplots(3, 1, sharex=True, figsize=(9, 9))
+        top.plot(df["time"], df["temperature_2m"], color="red", label="Temperature")
+        top.plot(df["time"], df["dew_point_2m"], color="green", label="Dew point")
+        top.set_ylabel("°F")
+        top.legend()
+        top.grid(True)
+        middle.plot(df["time"], df["pressure_msl"], color="purple")
+        middle.set_ylabel("Pressure (hPa)")
+        middle.grid(True)
+        bottom.bar(df["time"], df["cape"], width=0.04, color="tab:orange")
+        bottom.axhline(1000, color="black", linestyle="--")
+        bottom.set_ylabel("CAPE (J/kg)")
+        bottom.grid(True)
+        fig.suptitle(f"{STATION} Storm Desk meteogram")
+        fig.autofmt_xdate()
+        fig.savefig(filename, dpi=120)
+        return filename
+  continues: true
+- id: c8
+  type: project
+  milestone: 6
+  title: main() and the switch
+  xp: 50
+  as_module: true
+  body: |
+    **Put it all together.** This is the whole program.
+
+    `main()` is the conductor: it calls your functions in order and handles what can go wrong.
+
+    - Use `try`/`except requests.RequestException` around the downloads. If the **forecast** fails,
+      print a helpful message and `return`. If only the **alerts** fail, carry on with `alerts = None`.
+    - When `USE_SAMPLE` is True, load `sample_forecast.json` and `sample_alerts.json` instead.
+    - End the file with the `if __name__ == "__main__":` switch.
+
+    ✓ **Check** imports your program and tests `main()` with the practice data, then with the internet
+    "unplugged". ▶ **Run** runs it for real, with **live {{station}} weather**!
+  starter: |+
+    # ============ MILESTONE 6: THE MAIN PROGRAM ============
+    # main()
+    #     1. get the forecast (sample file if USE_SAMPLE, else fetch_forecast)
+    #        if the download fails: print a helpful message and stop
+    #     2. to_dataframe -> add_derived -> analyze, then daily_summary
+    #     3. get the alerts the same way (if they fail, use None)
+    #     4. build the briefing, print it, save it to REPORT_FILE
+    #     5. make the meteogram (CHART_FILE), say where things were saved, plt.show()
+    #
+    # Then the "run me" switch at the very bottom.
+
+  tests:
+  - name: Nothing runs when the code is imported
+    check: |
+      import re
+      assert output.strip() == "", f"Your code printed {output.strip()[:200]!r} when it was imported. Everything should happen inside main()."
+      assert re.search(r"if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", code), 'Add the if __name__ == "__main__": switch at the bottom.'
+  - name: main() runs the whole desk on the practice data
+    check: |
+      import io, os, contextlib
+      _g = main.__globals__
+      _old = _g.get("USE_SAMPLE")
+      _g["USE_SAMPLE"] = True
+      buf = io.StringIO()
+      try:
+          with contextlib.redirect_stdout(buf):
+              main()
+      finally:
+          _g["USE_SAMPLE"] = _old
+      out = buf.getvalue()
+      for piece in ["{{station}}", "HIGH", "Tornado Watch"]:
+          assert piece in out, f"With USE_SAMPLE = True, main() should print the briefing (missing {piece!r})."
+      assert os.path.exists(REPORT_FILE) and os.path.exists(CHART_FILE), "main() should save REPORT_FILE and CHART_FILE."
+  - name: main() stays calm when the internet is down
+    check: |
+      import io, contextlib, requests
+      _g = main.__globals__
+      _old_sample, _old_fetch = _g.get("USE_SAMPLE"), _g.get("fetch_forecast")
+      def _offline(*a, **k):
+          raise requests.ConnectionError("no internet (test)")
+      _g["USE_SAMPLE"] = False
+      _g["fetch_forecast"] = _offline
+      buf = io.StringIO()
+      try:
+          with contextlib.redirect_stdout(buf):
+              main()
+      except Exception as e:
+          raise AssertionError(f"main() crashed with {type(e).__name__} when the internet was down. Catch requests.RequestException.")
+      finally:
+          _g["USE_SAMPLE"], _g["fetch_forecast"] = _old_sample, _old_fetch
+      assert buf.getvalue().strip(), "When the download fails, print a helpful message."
+  hints:
+  - 'Start `main()` with the forecast: `try:` → `if USE_SAMPLE: data = load_sample("sample_forecast.json")` `else:
+    data = fetch_forecast(LAT, LON)` → `except requests.RequestException as e:` print and `return`.'
+  - 'Then chain: `df = analyze(add_derived(to_dataframe(data)))` and `daily = daily_summary(df)`. Do the alerts
+    in their own try/except, setting `alerts = None` on failure.'
+  - |
+    ```python
+    def main():
+        try:
+            if USE_SAMPLE:
+                data = load_sample("sample_forecast.json")
+            else:
+                data = fetch_forecast(LAT, LON)
+        except requests.RequestException as e:
+            print("Couldn't download the forecast:", e)
+            print("Check your internet connection, or set USE_SAMPLE = True to use the practice data.")
+            return
+
+        df = analyze(add_derived(to_dataframe(data)))
+        daily = daily_summary(df)
+
+        try:
+            if USE_SAMPLE:
+                alerts = parse_alerts(load_sample("sample_alerts.json"))
+            else:
+                alerts = parse_alerts(fetch_alerts(LAT, LON))
+        except requests.RequestException:
+            alerts = None
+
+        lines = briefing_lines(df, daily, alerts)
+        for line in lines:
+            print(line)
+        save_report(REPORT_FILE, lines)
+        make_meteogram(df, CHART_FILE)
+        print(f"\nSaved {REPORT_FILE} and {CHART_FILE}")
+        plt.show()
+
+
+    if __name__ == "__main__":
+        main()
+    ```
+  solution: |
+    """
+    {{station}} STORM DESK
+
+    Downloads the latest forecast and alerts for {{city}} ({{station}}),
+    checks the severe-weather ingredients hour by hour, and saves a briefing
+    (storm_desk_report.txt) and a meteogram (storm_desk_meteogram.png).
+
+    Run it:  python storm_desk.py
+    """
+    import json
+    import math
+
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import requests
+
+    # ---- Settings ----
+    STATION = "{{station}}"
+    LAT = {{lat}}
+    LON = {{lon}}
+    FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+    ALERTS_URL = "https://api.weather.gov/alerts/active"
+    USER_AGENT = "{{station}} Storm Desk (student weather project)"
+    HOURLY = [
+        "temperature_2m", "dew_point_2m", "pressure_msl",
+        "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
+        "precipitation_probability", "cape",
+        "wind_speed_925hPa", "wind_direction_925hPa",
+        "wind_speed_500hPa", "wind_direction_500hPa",
+    ]
+    USE_SAMPLE = False          # True = use the practice files instead of the internet
+    REPORT_FILE = "storm_desk_report.txt"
+    CHART_FILE = "storm_desk_meteogram.png"
+
+
+    # ============ MILESTONE 1: GET THE DATA ============
+    def fetch_forecast(lat, lon, days=2):
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": ",".join(HOURLY),
+            "temperature_unit": "fahrenheit",
+            "wind_speed_unit": "kn",
+            "timezone": "{{tz}}",
+            "forecast_days": days,
+        }
+        r = requests.get(FORECAST_URL, params=params, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def load_sample(filename):
+        with open(filename) as f:
+            return json.load(f)
+
+
+    def to_dataframe(data):
+        df = pd.DataFrame(data["hourly"])
+        df["time"] = pd.to_datetime(df["time"])
+        return df
+
+
+    # ============ MILESTONE 2: WEATHER MATH ============
+    def feels_like(temp_f, wind_kt):
+        mph = wind_kt * 1.15078
+        if temp_f <= 50 and mph > 3:
+            v = mph ** 0.16
+            return 35.74 + 0.6215 * temp_f - 35.75 * v + 0.4275 * temp_f * v
+        return temp_f
+
+
+    def cloud_base_ft(temp_f, dewpoint_f):
+        return (temp_f - dewpoint_f) / 4.4 * 1000
+
+
+    def wind_components(direction, speed):
+        rad = math.radians(direction)
+        return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+    def bulk_shear(dir1, spd1, dir2, spd2):
+        u1, v1 = wind_components(dir1, spd1)
+        u2, v2 = wind_components(dir2, spd2)
+        return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+
+    def add_derived(df):
+        df["spread"] = df["temperature_2m"] - df["dew_point_2m"]
+        df["cloud_base_ft"] = df["spread"] / 4.4 * 1000
+        feels = []
+        low = []
+        deep = []
+        for t, d10, s10, d925, s925, d500, s500 in zip(
+                df["temperature_2m"], df["wind_direction_10m"], df["wind_speed_10m"],
+                df["wind_direction_925hPa"], df["wind_speed_925hPa"],
+                df["wind_direction_500hPa"], df["wind_speed_500hPa"]):
+            feels.append(round(feels_like(t, s10), 1))
+            low.append(bulk_shear(d10, s10, d925, s925))
+            deep.append(bulk_shear(d10, s10, d500, s500))
+        df["feels_like"] = feels
+        df["shear_low_kt"] = low
+        df["shear_deep_kt"] = deep
+        return df
+
+
+    # ============ MILESTONE 3: SEVERE WEATHER ANALYSIS ============
+    def ingredient_count(cape, shear_deep, shear_low, cloud_base):
+        count = 0
+        if cape >= 1000:
+            count = count + 1
+        if shear_deep >= 40:
+            count = count + 1
+        if shear_low >= 20:
+            count = count + 1
+        if cloud_base < 3300:
+            count = count + 1
+        return count
+
+
+    def risk_level(cape, count):
+        if cape < 250:
+            return "NONE"
+        if count == 4:
+            return "HIGH"
+        elif count == 3:
+            return "ELEVATED"
+        elif count == 2:
+            return "MARGINAL"
+        return "LOW"
+
+
+    def analyze(df):
+        counts = []
+        risks = []
+        for cape, deep, low, base in zip(df["cape"], df["shear_deep_kt"], df["shear_low_kt"], df["cloud_base_ft"]):
+            n = ingredient_count(cape, deep, low, base)
+            counts.append(n)
+            risks.append(risk_level(cape, n))
+        df["ingredients"] = counts
+        df["risk"] = risks
+        return df
+
+
+    def riskiest_hour(df):
+        return df.sort_values(["ingredients", "cape"], ascending=False).iloc[0]
+
+
+    def daily_summary(df):
+        days = df.groupby(df["time"].dt.date)
+        return pd.DataFrame({
+            "high": days["temperature_2m"].max(),
+            "low": days["temperature_2m"].min(),
+            "max_gust": days["wind_gusts_10m"].max(),
+            "max_precip": days["precipitation_probability"].max(),
+            "max_ingredients": days["ingredients"].max(),
+        })
+
+
+    # ============ MILESTONE 4: ALERTS ============
+    SEVERITY_ORDER = ["Extreme", "Severe", "Moderate", "Minor", "Unknown"]
+
+
+    def fetch_alerts(lat, lon):
+        r = requests.get(ALERTS_URL, params={"point": f"{lat},{lon}"},
+                         headers={"User-Agent": USER_AGENT}, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def parse_alerts(data):
+        alerts = []
+        for feature in data["features"]:
+            p = feature["properties"]
+            severity = p.get("severity", "Unknown")
+            if severity not in SEVERITY_ORDER:
+                severity = "Unknown"
+            alerts.append({"event": p["event"], "severity": severity, "headline": p.get("headline") or p["event"]})
+        ordered = []                      # most serious first
+        for level in SEVERITY_ORDER:
+            for a in alerts:
+                if a["severity"] == level:
+                    ordered.append(a)
+        return ordered
+
+
+    # ============ MILESTONE 5: THE BRIEFING AND THE CHART ============
+    def compass_8(degrees):
+        points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+        return points[round(degrees / 45) % 8]
+
+
+    def current_row(df):
+        """The forecast hour that matches right now (or the first hour, for old data)."""
+        upcoming = df[df["time"] >= pd.Timestamp.now().floor("h")]
+        if len(upcoming) > 0:
+            return upcoming.iloc[0]
+        return df.iloc[0]
+
+
+    def briefing_lines(df, daily, alerts):
+        now = current_row(df)
+        worst = riskiest_hour(df)
+        lines = [
+            f"===== {STATION} STORM DESK =====",
+            f"{now['time']:%a %b %d, %I %p}: {now['temperature_2m']:.0f}°F "
+            f"(feels like {now['feels_like']:.0f}°F), dew point {now['dew_point_2m']:.0f}°F",
+            f"Wind {compass_8(now['wind_direction_10m'])} at {now['wind_speed_10m']:.0f} kt, "
+            f"gusts {now['wind_gusts_10m']:.0f} kt, pressure {now['pressure_msl']:.1f} hPa",
+            "",
+            "DAY        HIGH  LOW  GUST  RAIN%  INGREDIENTS",
+        ]
+        for day, row in daily.iterrows():
+            lines.append(f"{day:%a %m/%d}  {row['high']:>4.0f} {row['low']:>4.0f} {row['max_gust']:>5.0f} "
+                         f"{row['max_precip']:>5.0f}%  {row['max_ingredients']:.0f} of 4")
+        lines.append("")
+        if worst["risk"] == "NONE":
+            lines.append("Severe risk: NONE (not enough instability for storms)")
+        else:
+            lines.append(f"Severe risk peaks {worst['time']:%a %I %p}: {worst['risk']} "
+                         f"({worst['ingredients']} of 4 ingredients, CAPE {worst['cape']:.0f} J/kg, "
+                         f"deep shear {worst['shear_deep_kt']:.0f} kt)")
+        lines.append("")
+        if alerts is None:
+            lines.append("Alerts: unavailable right now")
+        elif len(alerts) == 0:
+            lines.append("Alerts: none in effect")
+        else:
+            lines.append("ALERTS:")
+            for a in alerts:
+                lines.append(f"  [{a['severity']}] {a['headline']}")
+        return lines
+
+
+    def save_report(filename, lines):
+        with open(filename, "w") as f:
+            for line in lines:
+                f.write(line + "\n")
+        return len(lines)
+
+
+    def make_meteogram(df, filename):
+        fig, (top, middle, bottom) = plt.subplots(3, 1, sharex=True, figsize=(9, 9))
+        top.plot(df["time"], df["temperature_2m"], color="red", label="Temperature")
+        top.plot(df["time"], df["dew_point_2m"], color="green", label="Dew point")
+        top.set_ylabel("°F")
+        top.legend()
+        top.grid(True)
+        middle.plot(df["time"], df["pressure_msl"], color="purple")
+        middle.set_ylabel("Pressure (hPa)")
+        middle.grid(True)
+        bottom.bar(df["time"], df["cape"], width=0.04, color="tab:orange")
+        bottom.axhline(1000, color="black", linestyle="--")
+        bottom.set_ylabel("CAPE (J/kg)")
+        bottom.grid(True)
+        fig.suptitle(f"{STATION} Storm Desk meteogram")
+        fig.autofmt_xdate()
+        fig.savefig(filename, dpi=120)
+        return filename
+
+
+    # ============ MILESTONE 6: THE MAIN PROGRAM ============
+    def main():
+        try:
+            if USE_SAMPLE:
+                data = load_sample("sample_forecast.json")
+            else:
+                data = fetch_forecast(LAT, LON)
+        except requests.RequestException as e:
+            print("Couldn't download the forecast:", e)
+            print("Check your internet connection, or set USE_SAMPLE = True to use the practice data.")
+            return
+
+        df = analyze(add_derived(to_dataframe(data)))
+        daily = daily_summary(df)
+
+        try:
+            if USE_SAMPLE:
+                alerts = parse_alerts(load_sample("sample_alerts.json"))
+            else:
+                alerts = parse_alerts(fetch_alerts(LAT, LON))
+        except requests.RequestException:
+            alerts = None
+
+        lines = briefing_lines(df, daily, alerts)
+        for line in lines:
+            print(line)
+        save_report(REPORT_FILE, lines)
+        make_meteogram(df, CHART_FILE)
+        print(f"\nSaved {REPORT_FILE} and {CHART_FILE}")
+        plt.show()
+
+
+    if __name__ == "__main__":
+        main()
+  continues: true
+- id: c9
+  type: concept
+  title: 🎉 Take it home
+  download: u10-capstone
+  body: |
+    You built a real, working weather program. Download it below: you'll get a folder with
+    `storm_desk.py`, a `requirements.txt` listing the libraries it needs, a README, and the practice
+    files.
+
+    The **Beyond SkyCode** unit shows you how to run it on your own computer, step by step. The short
+    version:
+
+    ```
+    pip install -r requirements.txt
+    python storm_desk.py
+    ```
+
+    It will download the **live** forecast, print your briefing, and save `storm_desk_report.txt` and
+    `storm_desk_meteogram.png` right next to the program.
+- id: c10
+  type: challenge
+  title: 'Stretch goal: your own feature'
+  xp: 40
+  as_module: true
+  continues: true
+  body: |
+    Real programs grow. Add a feature of your own. To get credit, include this one:
+
+    `advisory_hours(df, threshold_kt=40)` returns **how many hours** have gusts at or above the Wind
+    Advisory level (about 46 mph, which is 40 kt). Then add a line about it to your briefing.
+
+    Then go further on your own. Ideas: a heat index for summer days, the 3 windiest hours, or a
+    `forecast_days` setting of 3 instead of 2.
+  starter: |+
+    # ============ STRETCH: MY FEATURES ============
+    # advisory_hours(df, threshold_kt=40)
+
+  tests:
+  - name: advisory_hours on the practice day
+    check: |
+      import json
+      _sample = json.load(open("sample_forecast.json"))
+      _alerts = json.load(open("sample_alerts.json"))
+
+      _df = analyze(add_derived(to_dataframe(_sample)))
+
+      n = advisory_hours(_df)
+      assert n == 1, f"The practice day has 1 hours with gusts of 40+ kt, got {n}"
+      assert advisory_hours(_df, 20) == 38, "Use the threshold_kt parameter."
+  - name: Still imports quietly
+    check: |
+      assert output.strip() == "", "Nothing should print when your code is imported."
+  hints:
+  - '`(df["wind_gusts_10m"] >= threshold_kt)` is a True/False column. `.sum()` counts the Trues.'
+  - Wrap the count in `int(...)` so it's a plain number.
+  - |
+    ```python
+    def advisory_hours(df, threshold_kt=40):
+        return int((df["wind_gusts_10m"] >= threshold_kt).sum())
+    ```
+  solution: |
+    """
+    {{station}} STORM DESK
+
+    Downloads the latest forecast and alerts for {{city}} ({{station}}),
+    checks the severe-weather ingredients hour by hour, and saves a briefing
+    (storm_desk_report.txt) and a meteogram (storm_desk_meteogram.png).
+
+    Run it:  python storm_desk.py
+    """
+    import json
+    import math
+
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import requests
+
+    # ---- Settings ----
+    STATION = "{{station}}"
+    LAT = {{lat}}
+    LON = {{lon}}
+    FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+    ALERTS_URL = "https://api.weather.gov/alerts/active"
+    USER_AGENT = "{{station}} Storm Desk (student weather project)"
+    HOURLY = [
+        "temperature_2m", "dew_point_2m", "pressure_msl",
+        "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
+        "precipitation_probability", "cape",
+        "wind_speed_925hPa", "wind_direction_925hPa",
+        "wind_speed_500hPa", "wind_direction_500hPa",
+    ]
+    USE_SAMPLE = False          # True = use the practice files instead of the internet
+    REPORT_FILE = "storm_desk_report.txt"
+    CHART_FILE = "storm_desk_meteogram.png"
+
+
+    # ============ MILESTONE 1: GET THE DATA ============
+    def fetch_forecast(lat, lon, days=2):
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": ",".join(HOURLY),
+            "temperature_unit": "fahrenheit",
+            "wind_speed_unit": "kn",
+            "timezone": "{{tz}}",
+            "forecast_days": days,
+        }
+        r = requests.get(FORECAST_URL, params=params, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def load_sample(filename):
+        with open(filename) as f:
+            return json.load(f)
+
+
+    def to_dataframe(data):
+        df = pd.DataFrame(data["hourly"])
+        df["time"] = pd.to_datetime(df["time"])
+        return df
+
+
+    # ============ MILESTONE 2: WEATHER MATH ============
+    def feels_like(temp_f, wind_kt):
+        mph = wind_kt * 1.15078
+        if temp_f <= 50 and mph > 3:
+            v = mph ** 0.16
+            return 35.74 + 0.6215 * temp_f - 35.75 * v + 0.4275 * temp_f * v
+        return temp_f
+
+
+    def cloud_base_ft(temp_f, dewpoint_f):
+        return (temp_f - dewpoint_f) / 4.4 * 1000
+
+
+    def wind_components(direction, speed):
+        rad = math.radians(direction)
+        return -speed * math.sin(rad), -speed * math.cos(rad)
+
+
+    def bulk_shear(dir1, spd1, dir2, spd2):
+        u1, v1 = wind_components(dir1, spd1)
+        u2, v2 = wind_components(dir2, spd2)
+        return round(math.hypot(u2 - u1, v2 - v1), 1)
+
+
+    def add_derived(df):
+        df["spread"] = df["temperature_2m"] - df["dew_point_2m"]
+        df["cloud_base_ft"] = df["spread"] / 4.4 * 1000
+        feels = []
+        low = []
+        deep = []
+        for t, d10, s10, d925, s925, d500, s500 in zip(
+                df["temperature_2m"], df["wind_direction_10m"], df["wind_speed_10m"],
+                df["wind_direction_925hPa"], df["wind_speed_925hPa"],
+                df["wind_direction_500hPa"], df["wind_speed_500hPa"]):
+            feels.append(round(feels_like(t, s10), 1))
+            low.append(bulk_shear(d10, s10, d925, s925))
+            deep.append(bulk_shear(d10, s10, d500, s500))
+        df["feels_like"] = feels
+        df["shear_low_kt"] = low
+        df["shear_deep_kt"] = deep
+        return df
+
+
+    # ============ MILESTONE 3: SEVERE WEATHER ANALYSIS ============
+    def ingredient_count(cape, shear_deep, shear_low, cloud_base):
+        count = 0
+        if cape >= 1000:
+            count = count + 1
+        if shear_deep >= 40:
+            count = count + 1
+        if shear_low >= 20:
+            count = count + 1
+        if cloud_base < 3300:
+            count = count + 1
+        return count
+
+
+    def risk_level(cape, count):
+        if cape < 250:
+            return "NONE"
+        if count == 4:
+            return "HIGH"
+        elif count == 3:
+            return "ELEVATED"
+        elif count == 2:
+            return "MARGINAL"
+        return "LOW"
+
+
+    def analyze(df):
+        counts = []
+        risks = []
+        for cape, deep, low, base in zip(df["cape"], df["shear_deep_kt"], df["shear_low_kt"], df["cloud_base_ft"]):
+            n = ingredient_count(cape, deep, low, base)
+            counts.append(n)
+            risks.append(risk_level(cape, n))
+        df["ingredients"] = counts
+        df["risk"] = risks
+        return df
+
+
+    def riskiest_hour(df):
+        return df.sort_values(["ingredients", "cape"], ascending=False).iloc[0]
+
+
+    def daily_summary(df):
+        days = df.groupby(df["time"].dt.date)
+        return pd.DataFrame({
+            "high": days["temperature_2m"].max(),
+            "low": days["temperature_2m"].min(),
+            "max_gust": days["wind_gusts_10m"].max(),
+            "max_precip": days["precipitation_probability"].max(),
+            "max_ingredients": days["ingredients"].max(),
+        })
+
+
+    # ============ MILESTONE 4: ALERTS ============
+    SEVERITY_ORDER = ["Extreme", "Severe", "Moderate", "Minor", "Unknown"]
+
+
+    def fetch_alerts(lat, lon):
+        r = requests.get(ALERTS_URL, params={"point": f"{lat},{lon}"},
+                         headers={"User-Agent": USER_AGENT}, timeout=10)
+        r.raise_for_status()
+        return r.json()
+
+
+    def parse_alerts(data):
+        alerts = []
+        for feature in data["features"]:
+            p = feature["properties"]
+            severity = p.get("severity", "Unknown")
+            if severity not in SEVERITY_ORDER:
+                severity = "Unknown"
+            alerts.append({"event": p["event"], "severity": severity, "headline": p.get("headline") or p["event"]})
+        ordered = []                      # most serious first
+        for level in SEVERITY_ORDER:
+            for a in alerts:
+                if a["severity"] == level:
+                    ordered.append(a)
+        return ordered
+
+
+    # ============ MILESTONE 5: THE BRIEFING AND THE CHART ============
+    def compass_8(degrees):
+        points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+        return points[round(degrees / 45) % 8]
+
+
+    def current_row(df):
+        """The forecast hour that matches right now (or the first hour, for old data)."""
+        upcoming = df[df["time"] >= pd.Timestamp.now().floor("h")]
+        if len(upcoming) > 0:
+            return upcoming.iloc[0]
+        return df.iloc[0]
+
+
+    def briefing_lines(df, daily, alerts):
+        now = current_row(df)
+        worst = riskiest_hour(df)
+        lines = [
+            f"===== {STATION} STORM DESK =====",
+            f"{now['time']:%a %b %d, %I %p}: {now['temperature_2m']:.0f}°F "
+            f"(feels like {now['feels_like']:.0f}°F), dew point {now['dew_point_2m']:.0f}°F",
+            f"Wind {compass_8(now['wind_direction_10m'])} at {now['wind_speed_10m']:.0f} kt, "
+            f"gusts {now['wind_gusts_10m']:.0f} kt, pressure {now['pressure_msl']:.1f} hPa",
+            "",
+            "DAY        HIGH  LOW  GUST  RAIN%  INGREDIENTS",
+        ]
+        for day, row in daily.iterrows():
+            lines.append(f"{day:%a %m/%d}  {row['high']:>4.0f} {row['low']:>4.0f} {row['max_gust']:>5.0f} "
+                         f"{row['max_precip']:>5.0f}%  {row['max_ingredients']:.0f} of 4")
+        lines.append("")
+        if worst["risk"] == "NONE":
+            lines.append("Severe risk: NONE (not enough instability for storms)")
+        else:
+            lines.append(f"Severe risk peaks {worst['time']:%a %I %p}: {worst['risk']} "
+                         f"({worst['ingredients']} of 4 ingredients, CAPE {worst['cape']:.0f} J/kg, "
+                         f"deep shear {worst['shear_deep_kt']:.0f} kt)")
+        lines.append("")
+        if alerts is None:
+            lines.append("Alerts: unavailable right now")
+        elif len(alerts) == 0:
+            lines.append("Alerts: none in effect")
+        else:
+            lines.append("ALERTS:")
+            for a in alerts:
+                lines.append(f"  [{a['severity']}] {a['headline']}")
+        return lines
+
+
+    def save_report(filename, lines):
+        with open(filename, "w") as f:
+            for line in lines:
+                f.write(line + "\n")
+        return len(lines)
+
+
+    def make_meteogram(df, filename):
+        fig, (top, middle, bottom) = plt.subplots(3, 1, sharex=True, figsize=(9, 9))
+        top.plot(df["time"], df["temperature_2m"], color="red", label="Temperature")
+        top.plot(df["time"], df["dew_point_2m"], color="green", label="Dew point")
+        top.set_ylabel("°F")
+        top.legend()
+        top.grid(True)
+        middle.plot(df["time"], df["pressure_msl"], color="purple")
+        middle.set_ylabel("Pressure (hPa)")
+        middle.grid(True)
+        bottom.bar(df["time"], df["cape"], width=0.04, color="tab:orange")
+        bottom.axhline(1000, color="black", linestyle="--")
+        bottom.set_ylabel("CAPE (J/kg)")
+        bottom.grid(True)
+        fig.suptitle(f"{STATION} Storm Desk meteogram")
+        fig.autofmt_xdate()
+        fig.savefig(filename, dpi=120)
+        return filename
+
+
+    # ============ MILESTONE 6: THE MAIN PROGRAM ============
+    def main():
+        try:
+            if USE_SAMPLE:
+                data = load_sample("sample_forecast.json")
+            else:
+                data = fetch_forecast(LAT, LON)
+        except requests.RequestException as e:
+            print("Couldn't download the forecast:", e)
+            print("Check your internet connection, or set USE_SAMPLE = True to use the practice data.")
+            return
+
+        df = analyze(add_derived(to_dataframe(data)))
+        daily = daily_summary(df)
+
+        try:
+            if USE_SAMPLE:
+                alerts = parse_alerts(load_sample("sample_alerts.json"))
+            else:
+                alerts = parse_alerts(fetch_alerts(LAT, LON))
+        except requests.RequestException:
+            alerts = None
+
+        lines = briefing_lines(df, daily, alerts)
+        for line in lines:
+            print(line)
+        save_report(REPORT_FILE, lines)
+        make_meteogram(df, CHART_FILE)
+        print(f"\nSaved {REPORT_FILE} and {CHART_FILE}")
+        plt.show()
+
+
+    if __name__ == "__main__":
+        main()
+
+
+    def advisory_hours(df, threshold_kt=40):
+        """Hours with gusts at or above Wind Advisory level (about 46 mph = 40 kt)."""
+        return int((df["wind_gusts_10m"] >= threshold_kt).sum())

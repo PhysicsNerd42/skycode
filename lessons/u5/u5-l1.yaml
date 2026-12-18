@@ -1,0 +1,195 @@
+title: "Strings Up Close: Reading a METAR"
+summary: Index and slice text to pull the station and time out of a real aviation weather report.
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: ✈️
+    title: The pilot's weather code
+    body: |
+      Every hour, {{station}} sends out a **METAR**, a weather report written in a compact code for pilots:
+
+      ```
+      {{station}} 181754Z 31015G25KT 10SM FEW050 05/M01 A2992 RMK AO2 SLP135
+      ```
+
+      It looks like gibberish, but every character means something. In this unit you'll write a
+      program that **decodes** it into plain English. Step one: learn to grab pieces of text.
+
+  - id: c2
+    type: concept
+    title: Strings are sequences
+    body: |
+      A string is a sequence of characters, and it works a lot like a list. Each character has an
+      index starting at 0, and `len()` counts the characters (spaces included).
+    code: |
+      metar = "{{station}} 181754Z 31015G25KT"
+      print(metar[0])
+      print(metar[3])
+      print(metar[-1])
+      print(len(metar))
+
+  - id: c3
+    type: concept
+    title: Slicing text
+    body: |
+      Slices work on strings too: `text[start:stop]` takes the characters from `start` up to (but
+      not including) `stop`.
+
+      In a METAR, the first group is the station ID. The second, `181754Z`, means
+      **day 18, 17:54 Zulu**.
+    code: |
+      metar = "{{station}} 181754Z 31015G25KT"
+      station = metar[0:4]
+      day = metar[5:7]
+      time_z = metar[7:11]
+      print("Station:", station)
+      print("Day:", day)
+      print("Time:", time_z, "Z")
+
+  - id: c4
+    type: predict
+    title: Slice it
+    body: What does this print?
+    code: |
+      group = "31015G25KT"
+      print(group[0:3])
+    choices:
+      - "310"
+      - "3101"
+      - "31"
+      - "015"
+    answer: 0
+    explain: |
+      Indexes 0, 1, and 2 are `3`, `1`, `0`. The slice stops **before** index 3. In a METAR wind
+      group, those first three digits are the wind direction: **310°** (from the northwest).
+
+  - id: c5
+    type: predict
+    title: Text that looks like a number
+    body: What does this print?
+    code: |
+      hour = "17"
+      print(hour + 5)
+    choices:
+      - "22"
+      - "175"
+      - "An error"
+      - "17 5"
+    answer: 2
+    explain: |
+      `"17"` is text, not a number, so you can't add 5 to it (a **TypeError**). Use `int("17")` to
+      turn text into a whole number, or `float("29.92")` for decimals.
+
+  - id: c6
+    type: fix
+    title: Wrong hour
+    body: |
+      This should print the hour of the observation (`17`) plus 5, which is `22`. It crashes.
+    starter: |
+      metar = "{{station}} 181754Z 31015G25KT"
+      hour = metar[7:9]
+      print(hour + 5)
+    tests:
+      - name: Prints 22
+        check: |
+          assert "22" in output, f"It should print 22. Your output: {output.strip()!r}"
+    hints:
+      - '`metar[7:9]` gives the text `"17"`. Python can''t add a number to text.'
+      - Wrap the slice in `int(...)`.
+      - '`hour = int(metar[7:9])`'
+    solution: |
+      metar = "{{station}} 181754Z 31015G25KT"
+      hour = int(metar[7:9])
+      print(hour + 5)
+
+  - id: c7
+    type: write
+    title: Station and time
+    body: |
+      Write `obs_time(metar)` that returns a string like `"{{station}} on day 18 at 17:54Z"`.
+
+      Here's where each piece sits in the report (positions start at 0):
+
+      | Positions | 0–3 | 4 | 5–6 | 7–8 | 9–10 | 11 |
+      |---|---|---|---|---|---|---|
+      | Text | `{{station}}` | space | `18` | `17` | `54` | `Z` |
+      | Meaning | station | | day | hour | minute | Zulu |
+
+      Remember that a slice stops **before** its second number.
+    starter: |
+      def obs_time(metar):
+          # 1. slice out the station (positions 0-3)
+          # 2. slice out the day, hour, and minute
+          # 3. return the sentence, built with an f-string
+
+
+      print(obs_time("{{station}} 181754Z 31015G25KT 10SM FEW050 05/M01 A2992"))
+
+    tests:
+      - name: "{{station}} report"
+        check: |
+          r = obs_time("{{station}} 181754Z 31015G25KT 10SM FEW050 05/M01 A2992")
+          assert r == "{{station}} on day 18 at 17:54Z", f"Got {r!r}"
+      - name: A different report
+        check: |
+          r = obs_time("{{near_station}} 021253Z 30018KT 10SM BKN035 02/M03 A2988")
+          assert r == "{{near_station}} on day 02 at 12:53Z", f"Got {r!r}"
+    hints:
+      - The day is `metar[5:7]`, the hour is `metar[7:9]`, and the minute is `metar[9:11]`.
+      - Build the result with an f-string and `return` it.
+      - |
+        ```python
+            return f"{metar[0:4]} on day {metar[5:7]} at {metar[7:9]}:{metar[9:11]}Z"
+        ```
+    solution: |
+      def obs_time(metar):
+          station = metar[0:4]
+          day = metar[5:7]
+          hour = metar[7:9]
+          minute = metar[9:11]
+          return f"{station} on day {day} at {hour}:{minute}Z"
+
+
+      print(obs_time("{{station}} 181754Z 31015G25KT 10SM FEW050 05/M01 A2992"))
+
+  - id: c8
+    type: challenge
+    title: "Bonus: local time"
+    body: |
+      Write `local_time(metar)` that returns the observation time in **{{tz_name}} Standard Time** as a
+      string like `"{{local:17}}:54"`. Use the clock math from the Zulu time lesson:
+
+      **local hour = (Zulu hour − {{utc_offset}}) mod 24**
+
+      A minute below 10 needs a leading zero (`"09"`, not `"9"`). Keep the minutes as the original
+      text slice and you won't need to worry about that.
+    starter: |
+      def local_time(metar):
+          # 1. slice out the Zulu hour and turn it into a number
+          # 2. convert it to local time
+          # 3. slice out the minutes (keep them as text)
+          # 4. return them joined with a colon
+
+
+      print(local_time("{{station}} 181754Z 31015G25KT"))
+
+    tests:
+      - name: 17:54Z → {{local:17}}:54
+        check: |
+          assert local_time("{{station}} 181754Z 31015G25KT") == "{{local:17}}:54", f"Got {local_time('{{station}} 181754Z 31015G25KT')!r}"
+      - name: Wraps around midnight
+        check: |
+          assert local_time("{{station}} 190203Z 00000KT") == "{{local:2}}:03", f"02:03Z should be {{local:2}}:03 {{tz_abbr}}, got {local_time('{{station}} 190203Z 00000KT')!r}"
+    hints:
+      - '`hour = int(metar[7:9])`, then `(hour - {{utc_offset}}) % 24`.'
+      - Keep `minute = metar[9:11]` as text.
+      - '`return f"{(int(metar[7:9]) - {{utc_offset}}) % 24}:{metar[9:11]}"`'
+    solution: |
+      def local_time(metar):
+          hour = (int(metar[7:9]) - {{utc_offset}}) % 24
+          minute = metar[9:11]
+          return f"{hour}:{minute}"
+
+
+      print(local_time("{{station}} 181754Z 31015G25KT"))

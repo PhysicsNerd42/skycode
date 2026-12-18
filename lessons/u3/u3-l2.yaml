@@ -1,0 +1,203 @@
+title: if and else
+summary: Make your code choose. Rain or snow? Advisory or not?
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌨️
+    title: Rain or snow?
+    body: |
+      Winter storms are a forecasting puzzle. The same storm can bring snow to the hills and plain rain
+      to the valley next door, because a few degrees make all the difference.
+
+      Your code needs to do the same thing a forecaster does: **check a condition, then pick a
+      path**.
+
+  - id: c2
+    type: concept
+    title: The if statement
+    body: |
+      `if` runs a block of code **only when** a condition is True. `else` runs when it's False.
+
+      - The line ends with a **colon** `:`
+      - The code that belongs to it is **indented** (4 spaces), just like in a function
+    code: |
+      temp_f = 28
+
+      if temp_f <= 32:
+          print("Expect snow ❄️")
+      else:
+          print("Expect rain 🌧️")
+
+      print("Forecast done.")
+
+  - id: c3
+    type: predict
+    title: Which lines run?
+    body: What does this print?
+    code: |
+      gust_mph = 40
+
+      if gust_mph >= 58:
+          print("Severe!")
+          print("Issue a warning.")
+      print("Keep watching.")
+    choices:
+      - "Severe!, Issue a warning., Keep watching."
+      - "Keep watching."
+      - "Nothing"
+      - "Severe!, then Keep watching."
+    answer: 1
+    explain: |
+      40 isn't ≥ 58, so **both** indented lines are skipped. `print("Keep watching.")` isn't
+      indented, so it's not part of the `if`, and it always runs.
+
+  - id: c4
+    type: concept
+    title: if inside a function
+    body: |
+      Functions often use `if` to decide what to **return**. As soon as a `return` runs, the function
+      stops, so the second `return` only happens if the first one didn't.
+    code: |
+      def precip_type(temp_f):
+          if temp_f <= 32:
+              return "snow"
+          return "rain"
+
+      print(precip_type(25))
+      print(precip_type(38))
+
+  - id: c5
+    type: fix
+    title: Two small mistakes
+    body: |
+      This should print `Bundle up!` for a temperature of 15°F, but there are two mistakes. Read the
+      error, fix one, run again.
+    starter: |
+      temp_f = 15
+
+      if temp_f < 20
+      print("Bundle up!")
+    tests:
+      - name: Prints Bundle up!
+        check: |
+          assert "Bundle up!" in output, "It should print Bundle up!"
+      - name: Uses an if statement
+        check: |
+          assert "if " in code, "Keep the if statement."
+    hints:
+      - The `if` line needs to end with something, and the line after it needs to move.
+      - Add a colon after `temp_f < 20`, then indent the print line with 4 spaces.
+      - |
+        ```python
+        if temp_f < 20:
+            print("Bundle up!")
+        ```
+    solution: |
+      temp_f = 15
+
+      if temp_f < 20:
+          print("Bundle up!")
+
+  - id: c6
+    type: write
+    title: Wind Advisory
+    body: |
+      Many NWS offices issue a **Wind Advisory** when gusts reach about **46 mph**.
+
+      Write `wind_advisory(gust_mph)` that **returns**:
+
+      - `"Wind Advisory"` if the gust is 46 or more
+      - `"No advisory"` otherwise
+    starter: |
+      def wind_advisory(gust_mph):
+          # if the gust is 46 or more, return "Wind Advisory"
+          # else, return "No advisory"
+
+
+      print(wind_advisory(50))
+      print(wind_advisory(30))
+
+    tests:
+      - name: 50 mph → Wind Advisory
+        check: |
+          r = wind_advisory(50)
+          assert r is not None, "wind_advisory returned None. Use return, not print, inside the function."
+          assert r == "Wind Advisory", f"wind_advisory(50) returned {r!r}"
+      - name: 30 mph → No advisory
+        check: |
+          assert wind_advisory(30) == "No advisory", f"wind_advisory(30) returned {wind_advisory(30)!r}"
+      - name: Exactly 46 mph counts
+        check: |
+          assert wind_advisory(46) == "Wind Advisory", "46 mph is the threshold, so it should count. Check < vs <=."
+    hints:
+      - Start with `if gust_mph >= 46:` inside the function.
+      - Return `"Wind Advisory"` inside the if, and `"No advisory"` in the else (or after it).
+      - |
+        ```python
+            if gust_mph >= 46:
+                return "Wind Advisory"
+            else:
+                return "No advisory"
+        ```
+    solution: |
+      def wind_advisory(gust_mph):
+          if gust_mph >= 46:
+              return "Wind Advisory"
+          else:
+              return "No advisory"
+
+
+      print(wind_advisory(50))
+      print(wind_advisory(30))
+
+  - id: c7
+    type: challenge
+    title: "Bonus: feels like"
+    body: |
+      The NWS wind chill formula only makes sense for cold temperatures. Write
+      `feels_like(temp_f, wind_mph)` that:
+
+      - returns the **wind chill** if `temp_f` is 50 or less
+      - otherwise just returns `temp_f`
+
+      **WC = 35.74 + 0.6215·T − 35.75·V^0.16 + 0.4275·T·V^0.16**
+
+      (T is `temp_f`, V is `wind_mph`.)
+    starter: |
+      def feels_like(temp_f, wind_mph):
+          # if temp_f is 50 or less:
+          #     calculate the wind chill and return it
+          # otherwise, return temp_f unchanged
+
+
+      print(feels_like(20, 15))
+      print(feels_like(75, 15))
+
+    tests:
+      - name: Cold → wind chill
+        check: |
+          assert approx(feels_like(20, 15), 6.22, 0.1), f"feels_like(20, 15) should be about 6.2, got {feels_like(20, 15)}"
+      - name: Warm → just the temperature
+        check: |
+          assert feels_like(75, 15) == 75, f"feels_like(75, 15) should be 75, got {feels_like(75, 15)}"
+    hints:
+      - Check `if temp_f <= 50:` first.
+      - Inside the if, return the formula. After it, `return temp_f`.
+      - |
+        ```python
+            if temp_f <= 50:
+                v = wind_mph ** 0.16
+                return 35.74 + 0.6215 * temp_f - 35.75 * v + 0.4275 * temp_f * v
+            return temp_f
+        ```
+    solution: |
+      def feels_like(temp_f, wind_mph):
+          if temp_f <= 50:
+              v = wind_mph ** 0.16
+              return 35.74 + 0.6215 * temp_f - 35.75 * v + 0.4275 * temp_f * v
+          return temp_f
+
+
+      print(feels_like(20, 15))
+      print(feels_like(75, 15))

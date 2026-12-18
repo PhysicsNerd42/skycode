@@ -1,0 +1,288 @@
+title: "elif: The EF Scale"
+summary: Choose between many options. Rate tornadoes and hurricanes with if / elif / else.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🌪️
+    title: Rating a tornado
+    body: |
+      After a tornado, NWS survey teams study the damage and estimate the wind speed. That gives it
+      a rating on the **Enhanced Fujita (EF) scale**:
+
+      | Rating | 3-second gust (mph) |
+      |---|---|
+      | EF0 | 65–85 |
+      | EF1 | 86–110 |
+      | EF2 | 111–135 |
+      | EF3 | 136–165 |
+      | EF4 | 166–200 |
+      | EF5 | over 200 |
+
+      That's six possible answers, not two. `if`/`else` only gives you two paths, so you need
+      something more.
+
+  - id: c2
+    type: concept
+    title: elif = "else if"
+    body: |
+      `elif` adds more conditions. Python checks them **top to bottom** and runs only the
+      **first** one that's True. `else` catches everything left over.
+    code: |
+      temp_f = 55
+
+      if temp_f <= 32:
+          print("Freezing")
+      elif temp_f <= 50:
+          print("Chilly")
+      elif temp_f <= 70:
+          print("Mild")
+      else:
+          print("Warm")
+
+  - id: c3
+    type: predict
+    title: Order matters
+    body: What does this print?
+    code: |
+      gust_mph = 120
+
+      if gust_mph >= 65:
+          print("EF0")
+      elif gust_mph >= 86:
+          print("EF1")
+      elif gust_mph >= 111:
+          print("EF2")
+    choices:
+      - "EF0"
+      - "EF2"
+      - "EF0, EF1, and EF2"
+      - "Nothing"
+    answer: 0
+    explain: |
+      120 ≥ 65 is True, so Python prints EF0 and **skips the rest** of the chain. When you check
+      thresholds with `>=`, start from the **biggest** one and work down (or use `<=` and start
+      from the smallest).
+
+  - id: c4
+    type: fix
+    title: Every storm is a Category 1?
+    body: |
+      This hurricane classifier says every hurricane is Category 1. Hurricane Ida (2021) made
+      landfall at **150 mph**, which is Category 4. Reorder the checks so it works.
+    starter: |
+      def hurricane_category(wind_mph):
+          if wind_mph >= 74:
+              return 1
+          elif wind_mph >= 96:
+              return 2
+          elif wind_mph >= 111:
+              return 3
+          elif wind_mph >= 130:
+              return 4
+          elif wind_mph >= 157:
+              return 5
+          else:
+              return 0
+
+      print(hurricane_category(150))
+    tests:
+      - name: Ida (150 mph) is Category 4
+        check: |
+          assert hurricane_category(150) == 4, f"hurricane_category(150) returned {hurricane_category(150)}"
+      - name: All categories work
+        check: |
+          for w, cat in [(80, 1), (100, 2), (120, 3), (140, 4), (160, 5), (60, 0)]:
+              got = hurricane_category(w)
+              assert got == cat, f"hurricane_category({w}) should be {cat}, got {got}"
+    hints:
+      - The first check catches everything at 74 or above. Which threshold should be checked first?
+      - Check `>= 157` first, then `>= 130`, then `>= 111`, and so on down to `>= 74`.
+      - |
+        ```python
+            if wind_mph >= 157:
+                return 5
+            elif wind_mph >= 130:
+                return 4
+        ```
+    solution: |
+      def hurricane_category(wind_mph):
+          if wind_mph >= 157:
+              return 5
+          elif wind_mph >= 130:
+              return 4
+          elif wind_mph >= 111:
+              return 3
+          elif wind_mph >= 96:
+              return 2
+          elif wind_mph >= 74:
+              return 1
+          else:
+              return 0
+
+      print(hurricane_category(150))
+
+  - id: c5
+    type: write
+    title: The EF classifier
+    body: |
+      Write `ef_rating(gust_mph)` that returns the rating as text, `"EF0"` through `"EF5"`:
+
+      | Rating | 3-second gust (mph) |
+      |---|---|
+      | EF0 | 65–85 |
+      | EF1 | 86–110 |
+      | EF2 | 111–135 |
+      | EF3 | 136–165 |
+      | EF4 | 166–200 |
+      | EF5 | over 200 |
+
+      If the gust is below 65 mph, return `"Below EF0"`.
+
+      📍 Most U.S. tornadoes are rated EF0 or EF1. Before 2007, ratings used the older **Fujita scale**
+      (F0 to F5), which is why you'll see both letters in historical records.
+    starter: |
+      def ef_rating(gust_mph):
+          # Check the strongest rating first, then work down the table:
+          # EF5, EF4, EF3, EF2, EF1, EF0, and finally "Below EF0" in the else.
+          # Each check only needs the bottom number of that rating's range.
+
+
+      print(ef_rating(95))
+      print(ef_rating(210))
+
+    tests:
+      - name: Middle of each range
+        check: |
+          for w, r in [(75, "EF0"), (95, "EF1"), (120, "EF2"), (150, "EF3"), (180, "EF4"), (230, "EF5")]:
+              got = ef_rating(w)
+              assert got == r, f"ef_rating({w}) should be {r!r}, got {got!r}"
+      - name: Edges of the ranges
+        check: |
+          for w, r in [(65, "EF0"), (85, "EF0"), (86, "EF1"), (110, "EF1"), (111, "EF2"), (200, "EF4"), (201, "EF5")]:
+              got = ef_rating(w)
+              assert got == r, f"ef_rating({w}) should be {r!r}, got {got!r}. Check your edges."
+      - name: Below 65 mph
+        check: |
+          assert ef_rating(50) == "Below EF0", f"ef_rating(50) should be 'Below EF0', got {ef_rating(50)!r}"
+    hints:
+      - |
+        Start from the top. `if gust_mph > 200:` gives EF5.
+      - |
+        Each lower rating starts at the bottom of its range, e.g. `elif gust_mph >= 166:` then `return "EF4"`.
+      - |
+        ```python
+            if gust_mph > 200:
+                return "EF5"
+            elif gust_mph >= 166:
+                return "EF4"
+            elif gust_mph >= 136:
+                return "EF3"
+            # ... EF2, EF1, EF0 ...
+            else:
+                return "Below EF0"
+        ```
+    solution: |
+      def ef_rating(gust_mph):
+          if gust_mph > 200:
+              return "EF5"
+          elif gust_mph >= 166:
+              return "EF4"
+          elif gust_mph >= 136:
+              return "EF3"
+          elif gust_mph >= 111:
+              return "EF2"
+          elif gust_mph >= 86:
+              return "EF1"
+          elif gust_mph >= 65:
+              return "EF0"
+          else:
+              return "Below EF0"
+
+
+      print(ef_rating(95))
+      print(ef_rating(210))
+
+  - id: c6
+    type: challenge
+    title: "Bonus: name that tropical system"
+    body: |
+      Tropical systems get different names as they strengthen:
+
+      | Sustained wind (mph) | Name |
+      |---|---|
+      | under 39 | Tropical Depression |
+      | 39–73 | Tropical Storm |
+      | 74 or more | Hurricane |
+
+      Write `tropical_name(wind_mph)` that returns the right name. For hurricanes, include the
+      category, like `"Category 4 Hurricane"`. The fixed `hurricane_category` from the "Fix the
+      bug" card is already in the code below. Call it to get the category number.
+    starter: |
+      # the fixed hurricane_category from the "Fix the bug" card (ready to use)
+      def hurricane_category(wind_mph):
+          if wind_mph >= 157:
+              return 5
+          elif wind_mph >= 130:
+              return 4
+          elif wind_mph >= 111:
+              return 3
+          elif wind_mph >= 96:
+              return 2
+          elif wind_mph >= 74:
+              return 1
+          else:
+              return 0
+
+
+      def tropical_name(wind_mph):
+          # under 39  -> "Tropical Depression"
+          # under 74  -> "Tropical Storm"
+          # otherwise -> "Category N Hurricane" (hurricane_category gives you N)
+
+
+      print(tropical_name(150))
+
+    tests:
+      - name: Depression and storm
+        check: |
+          assert tropical_name(30) == "Tropical Depression", f"tropical_name(30) returned {tropical_name(30)!r}"
+          assert tropical_name(60) == "Tropical Storm", f"tropical_name(60) returned {tropical_name(60)!r}"
+      - name: Hurricanes include the category
+        check: |
+          assert tropical_name(150) == "Category 4 Hurricane", f"tropical_name(150) returned {tropical_name(150)!r}"
+          assert tropical_name(75) == "Category 1 Hurricane", f"tropical_name(75) returned {tropical_name(75)!r}"
+    hints:
+      - Check `< 39` first, then `< 74`. Everything else is a hurricane.
+      - For a hurricane, build the text with an f-string around `hurricane_category(wind_mph)`.
+      - |
+        ```python
+            else:
+                return f"Category {hurricane_category(wind_mph)} Hurricane"
+        ```
+    solution: |
+      def hurricane_category(wind_mph):
+          if wind_mph >= 157:
+              return 5
+          elif wind_mph >= 130:
+              return 4
+          elif wind_mph >= 111:
+              return 3
+          elif wind_mph >= 96:
+              return 2
+          elif wind_mph >= 74:
+              return 1
+          else:
+              return 0
+
+
+      def tropical_name(wind_mph):
+          if wind_mph < 39:
+              return "Tropical Depression"
+          elif wind_mph < 74:
+              return "Tropical Storm"
+          else:
+              return f"Category {hurricane_category(wind_mph)} Hurricane"
+
+
+      print(tropical_name(150))

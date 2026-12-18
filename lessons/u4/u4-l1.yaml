@@ -1,0 +1,178 @@
+title: "Lists: A Week of Highs"
+summary: Store many readings in one variable, and pull out the ones you need.
+minutes: 7
+cards:
+  - id: c1
+    type: hook
+    emoji: 📊
+    title: One reading isn't enough
+    body: |
+      A single temperature tells you about right now. Meteorologists care about **patterns**: a week
+      of highs, 24 hours of pressure, a season of snowfall.
+
+      Making a separate variable for each one (`mon_high`, `tue_high`, `wed_high`, …) would get old
+      fast. Python has a better tool: the **list**.
+
+  - id: c2
+    type: concept
+    title: Making a list
+    body: |
+      A list holds many values, in order, inside square brackets `[ ]`, separated by commas.
+      `len()` tells you how many items it has.
+    code: |
+      highs = [48, 52, 57, 61, 50, 44, 47]   # this week's {{station}} highs, Mon–Sun
+      print(highs)
+      print(len(highs), "days")
+
+  - id: c3
+    type: concept
+    title: Indexing
+    body: |
+      Each item has a position number called an **index**. Python starts counting at **0**, so the
+      first item is `[0]`. Negative indexes count from the end: `[-1]` is the last item.
+    code: |
+      highs = [48, 52, 57, 61, 50, 44, 47]
+      print("Monday:", highs[0])
+      print("Tuesday:", highs[1])
+      print("Sunday:", highs[-1])
+
+  - id: c4
+    type: predict
+    title: Which day?
+    body: What does this print?
+    code: |
+      days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+      print(days[3])
+    choices:
+      - "Wed"
+      - "Thu"
+      - "Fri"
+      - "An error"
+    answer: 1
+    explain: |
+      Counting from 0: Mon is 0, Tue is 1, Wed is 2, **Thu is 3**. Starting at zero feels odd at
+      first, but every programmer gets used to it.
+
+  - id: c5
+    type: concept
+    title: Changing and growing a list
+    body: |
+      You can replace an item by assigning to its index, and add a new item to the end with
+      `.append()`. Python also has built-in helpers that work on whole lists: `sum()`, `max()`, and
+      `min()`.
+    code: |
+      highs = [48, 52, 57, 61, 50, 44]
+      highs[0] = 49        # correction: Monday was actually 49
+      highs.append(47)     # Sunday's high arrives
+      print(highs)
+      print("Warmest:", max(highs))
+      print("Coldest:", min(highs))
+      print("Total:", sum(highs))
+
+  - id: c6
+    type: predict
+    title: Off the end
+    body: What happens?
+    code: |
+      highs = [48, 52, 57]
+      print(highs[3])
+    choices:
+      - "57"
+      - "48"
+      - "None"
+      - "An IndexError"
+    answer: 3
+    explain: |
+      The list has 3 items, so the indexes are 0, 1, and 2. There is no `[3]`, so Python raises an
+      **IndexError** ("list index out of range"). The last index is always `len(list) - 1`.
+
+  - id: c7
+    type: write
+    title: Weekly summary
+    body: |
+      Using the `highs` list:
+
+      1. Make `avg_high`: **average = sum of the values ÷ number of values**
+      2. Make `warmest` and `coldest`: the highest and lowest values
+      3. Make `temp_range`: **range = warmest − coldest**
+      4. Print the average rounded to 1 decimal place
+    starter: |
+      highs = [48, 52, 57, 61, 50, 44, 47]
+
+      # 1. avg_high: add up the highs, then divide by how many there are
+
+      # 2. warmest and coldest
+
+      # 3. temp_range
+
+      # 4. print avg_high rounded to 1 decimal place
+
+    tests:
+      - name: avg_high is correct
+        check: |
+          assert approx(avg_high, 51.29, 0.01), f"avg_high should be about 51.29, got {avg_high}"
+      - name: warmest, coldest, and temp_range
+        check: |
+          assert warmest == 61, f"warmest should be 61, got {warmest}"
+          assert coldest == 44, f"coldest should be 44, got {coldest}"
+          assert temp_range == 17, f"temp_range should be 17, got {temp_range}"
+      - name: Printed the rounded average
+        check: |
+          assert "51.3" in output, "Print the average rounded to 1 decimal place (51.3)."
+      - name: Works for any list (no hard-coded numbers)
+        check: |
+          assert "sum(" in code or "for " in code, "Calculate the average from the list (sum and len) instead of typing the answer."
+    hints:
+      - '`sum(highs)` adds them all up, and `len(highs)` counts them.'
+      - '`avg_high = sum(highs) / len(highs)` and `warmest = max(highs)`'
+      - |
+        ```python
+        avg_high = sum(highs) / len(highs)
+        warmest = max(highs)
+        coldest = min(highs)
+        temp_range = warmest - coldest
+        print(round(avg_high, 1))
+        ```
+    solution: |
+      highs = [48, 52, 57, 61, 50, 44, 47]
+      avg_high = sum(highs) / len(highs)
+      warmest = max(highs)
+      coldest = min(highs)
+      temp_range = warmest - coldest
+      print(round(avg_high, 1))
+
+  - id: c8
+    type: challenge
+    title: "Bonus: slices"
+    body: |
+      A **slice** grabs part of a list: `highs[2:5]` gives the items at indexes 2, 3, and 4 (it stops
+      **before** 5). Leave out a number to go from the start or to the end: `highs[:3]`, `highs[4:]`.
+
+      Make `weekdays` (the first 5 highs) and `weekend` (the last 2). Then print the average of each.
+    starter: |
+      highs = [48, 52, 57, 61, 50, 44, 47]
+
+      # weekdays: a slice with the first 5 highs
+
+      # weekend: a slice with the last 2 highs
+
+      # print the average of each
+
+    tests:
+      - name: weekdays and weekend
+        check: |
+          assert weekdays == [48, 52, 57, 61, 50], f"weekdays should be the first 5 highs, got {weekdays}"
+          assert weekend == [44, 47], f"weekend should be the last 2 highs, got {weekend}"
+      - name: Printed both averages
+        check: |
+          assert "53.6" in output and "45.5" in output, "Print the weekday average (53.6) and the weekend average (45.5)."
+    hints:
+      - '`highs[:5]` is the first five items.'
+      - '`weekend = highs[5:]` (or `highs[-2:]`)'
+      - '`print(sum(weekdays) / len(weekdays), sum(weekend) / len(weekend))`'
+    solution: |
+      highs = [48, 52, 57, 61, 50, 44, 47]
+      weekdays = highs[:5]
+      weekend = highs[5:]
+      print(sum(weekdays) / len(weekdays))
+      print(sum(weekend) / len(weekend))

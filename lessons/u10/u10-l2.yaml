@@ -1,0 +1,222 @@
+title: "When Things Go Wrong: try / except"
+summary: Keep your program running when the internet drops or the data is weird.
+minutes: 8
+cards:
+  - id: c1
+    type: hook
+    emoji: 🛟
+    title: The real world is messy
+    body: |
+      Your capstone will download live data. Out in the real world:
+
+      - the Wi-Fi drops
+      - a server is down for maintenance
+      - a sensor reports `"M"` (missing) instead of a number
+
+      A program that crashes with a scary traceback every time is a program nobody trusts. Real
+      forecasting software **expects** problems and handles them calmly.
+
+  - id: c2
+    type: concept
+    title: try / except
+    body: |
+      Put risky code in a `try:` block. If an error happens, Python jumps to the matching `except`
+      block instead of crashing. If no error happens, the `except` block is skipped.
+    code: |
+      readings = ["41", "43", "M", "45"]
+
+      for text in readings:
+          try:
+              temp = int(text)
+              print("Reading:", temp)
+          except ValueError:
+              print("Skipping a missing reading:", text)
+
+      print("Done, no crash!")
+
+  - id: c3
+    type: predict
+    title: Which lines run?
+    body: What does this print?
+    code: |
+      try:
+          print("A")
+          x = 10 / 0
+          print("B")
+      except ZeroDivisionError:
+          print("C")
+      print("D")
+    choices:
+      - "A B C D"
+      - "A C D"
+      - "A D"
+      - "C D"
+    answer: 1
+    explain: |
+      "A" prints, then `10 / 0` raises an error, so Python jumps **straight** to `except`. "B" never
+      runs. Then "C", and "D" runs after the whole try/except.
+
+  - id: c4
+    type: concept
+    title: Catching internet errors
+    body: |
+      `requests` errors all belong to one family: `requests.RequestException`. Catching it covers
+      no connection, timeouts, and bad responses.
+
+      Two more good habits:
+
+      - `timeout=10` stops waiting after 10 seconds instead of hanging forever
+      - `r.raise_for_status()` turns a bad status code (like 404) into an error you can catch
+
+      `except ... as e:` stores the error in `e` so you can show what went wrong.
+    code: |
+      import requests
+
+      try:
+          r = requests.get("http://mockapi:8001/current/KXYZ", timeout=10)
+          r.raise_for_status()
+          print(r.json())
+      except requests.RequestException as e:
+          print("Couldn't get the data:", e)
+
+  - id: c5
+    type: predict
+    title: Too broad
+    body: |
+      A classmate wraps their **whole** program in `try:` ... `except Exception: pass`. What's the
+      problem?
+    choices:
+      - "Nothing, it's the safest way to write code"
+      - "Every bug, even a simple typo, gets silently hidden, so they'll never know what's broken"
+      - "It makes the program slower"
+      - "Python doesn't allow it"
+    answer: 1
+    explain: |
+      Catch only the errors you **expect** and know how to handle, and always say something useful
+      when it happens. Hiding every error turns quick-to-fix bugs into mysteries.
+
+  - id: c6
+    type: write
+    title: A safe downloader
+    body: |
+      Write `safe_get_json(url)` that:
+
+      - fetches the URL with `timeout=10` and calls `raise_for_status()`
+      - returns the parsed JSON if everything worked
+      - if a `requests.RequestException` happens, **prints** a short message and returns `None`
+
+      Then try it on a good URL (`/current/{{station}}`) and a bad one (`/current/KXYZ`) from the practice API.
+    starter: |
+      import requests
+
+      BASE = "http://mockapi:8001"
+
+
+      def safe_get_json(url):
+          # try:
+          #     fetch the URL (wait at most 10 seconds), check the status, return the JSON
+          # if a requests.RequestException happens:
+          #     print a short message and return None
+
+
+      good = safe_get_json(f"{BASE}/current/{{station}}")
+      bad = safe_get_json(f"{BASE}/current/KXYZ")
+      print(good is not None, bad)
+
+    tests:
+      - name: Good URL → the data
+        check: |
+          d = safe_get_json("http://mockapi:8001/current/{{station}}")
+          assert isinstance(d, dict) and d.get("station") == "{{station}}", f"Expected the {{station}} observation dictionary, got {d!r}"
+      - name: 404 → None, no crash
+        check: |
+          assert safe_get_json("http://mockapi:8001/current/KXYZ") is None, "A 404 should return None. Did you call raise_for_status()?"
+      - name: Can't connect → None, no crash
+        check: |
+          assert safe_get_json("http://localhost:9/nothing-here") is None, "When the server can't be reached, return None instead of crashing."
+      - name: Uses a timeout
+        check: |
+          assert "timeout" in code, "Pass timeout=10 to requests.get."
+    hints:
+      - Put the `requests.get(...)`, `raise_for_status()`, and `return r.json()` all inside `try:`.
+      - '`except requests.RequestException as e:` then print a message and `return None`.'
+      - |
+        ```python
+        def safe_get_json(url):
+            try:
+                r = requests.get(url, timeout=10)
+                r.raise_for_status()
+                return r.json()
+            except requests.RequestException as e:
+                print("Download failed:", e)
+                return None
+        ```
+    solution: |
+      import requests
+
+      BASE = "http://mockapi:8001"
+
+
+      def safe_get_json(url):
+          try:
+              r = requests.get(url, timeout=10)
+              r.raise_for_status()
+              return r.json()
+          except requests.RequestException as e:
+              print("Download failed:", e)
+              return None
+
+
+      good = safe_get_json(f"{BASE}/current/{{station}}")
+      bad = safe_get_json(f"{BASE}/current/KXYZ")
+      print(good is not None, bad)
+
+  - id: c7
+    type: challenge
+    title: "Bonus: tolerant numbers"
+    body: |
+      Write `to_number(text)` that returns the text as a **float**, or `None` if it can't be converted
+      (like `"M"` or `""`). Then use it to average only the valid readings in the list.
+    starter: |
+      readings = ["41.0", "43.5", "M", "", "45.5", "n/a"]
+
+      # define to_number(text) here
+      #   try converting the text with float(); if that raises a ValueError, return None
+
+
+      # build a list of the readings that converted, then print their average
+
+    tests:
+      - name: to_number
+        check: |
+          assert to_number("41.5") == 41.5 and to_number("M") is None and to_number("") is None, "to_number should return a float, or None for bad text."
+      - name: Printed the average of valid readings (43.3)
+        check: |
+          assert "43.3" in output, "Average 41.0, 43.5, and 45.5, and print it rounded to 1 decimal (43.3)."
+    hints:
+      - '`try: return float(text)` and `except ValueError: return None`'
+      - Build a list of the numbers that aren't `None`, then average it.
+      - |
+        ```python
+        good = []
+        for r in readings:
+            n = to_number(r)
+            if n is not None:
+                good.append(n)
+        print(round(sum(good) / len(good), 1))
+        ```
+    solution: |
+      readings = ["41.0", "43.5", "M", "", "45.5", "n/a"]
+
+      def to_number(text):
+          try:
+              return float(text)
+          except ValueError:
+              return None
+
+      good = []
+      for r in readings:
+          n = to_number(r)
+          if n is not None:
+              good.append(n)
+      print(round(sum(good) / len(good), 1))

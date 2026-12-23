@@ -9,3 +9,4 @@ docs
 backend/tests
 frontend/node_modules
 frontend/dist
+.directory
